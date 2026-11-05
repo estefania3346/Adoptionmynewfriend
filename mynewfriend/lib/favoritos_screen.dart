@@ -242,13 +242,12 @@ class _TarjetaFavorito extends StatelessWidget {
   });
 
   Widget _imagen() {
-    final placeholder = CustomPaint(painter: _PlaceholderPainter());
-    if (rutaImagen.isEmpty) return placeholder;
-    return rutaImagen.startsWith('http')
-        ? Image.network(rutaImagen,
-            fit: BoxFit.cover, errorBuilder: (_, __, ___) => placeholder)
-        : Image.asset(rutaImagen,
-            fit: BoxFit.cover, errorBuilder: (_, __, ___) => placeholder);
+    // Misma imagen que usa la tarjeta del catálogo (mascota.rutaImagen)
+    return Image.asset(
+      rutaImagen,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => Container(color: Colors.grey.shade300),
+    );
   }
 
   @override
@@ -336,22 +335,4 @@ class _TarjetaFavorito extends StatelessWidget {
       ),
     );
   }
-}
-
-// ---------- Recuadro gris con X (placeholder de foto) ----------
-class _PlaceholderPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final fondo = Paint()..color = const Color(0xFFD9D9D9);
-    canvas.drawRect(Offset.zero & size, fondo);
-
-    final linea = Paint()
-      ..color = const Color(0xFFA6A6A6)
-      ..strokeWidth = 1;
-    canvas.drawLine(Offset.zero, Offset(size.width, size.height), linea);
-    canvas.drawLine(Offset(size.width, 0), Offset(0, size.height), linea);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
