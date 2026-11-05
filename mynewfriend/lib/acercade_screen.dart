@@ -1,24 +1,3 @@
-Claude
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Acerca de screen · DART
 import 'package:flutter/material.dart';
  
 import 'core_theme.dart';
@@ -345,5 +324,4 @@ class _Renglon extends StatelessWidget {
     );
   }
 }
- 
-Claude terminó la respuesta
+
