@@ -8,11 +8,13 @@ import 'core_theme.dart';
 class DonarScreen extends StatefulWidget {
   final int tabActual;
   final ValueChanged<int>? onTabChanged;
+  final VoidCallback onFavoritos;
 
   const DonarScreen({
     super.key,
     this.tabActual = 3, // Perfil
     this.onTabChanged,
+    required this.onFavoritos,
   });
 
   @override
@@ -60,9 +62,8 @@ class _DonarScreenState extends State<DonarScreen> {
   }
 
   void _confirmar(String mensaje) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(mensaje)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(mensaje)));
   }
 
   @override
@@ -124,14 +125,24 @@ class _DonarScreenState extends State<DonarScreen> {
         backgroundColor: const Color(0xFFF8F8F8),
         selectedItemColor: AppColors.primario,
         unselectedItemColor: AppColors.deshabilitado,
-        selectedLabelStyle:
-            const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-        unselectedLabelStyle:
-            const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+        selectedLabelStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+        ),
+        unselectedLabelStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+        ),
         items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: 'Inicio'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home_rounded),
+            label: 'Inicio',
+          ),
           BottomNavigationBarItem(icon: Icon(Icons.pets), label: 'Solicitudes'),
-          BottomNavigationBarItem(icon: Icon(Icons.report_rounded), label: 'Reportar'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.report_rounded),
+            label: 'Reportar',
+          ),
           BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Perfil'),
         ],
       ),
@@ -146,35 +157,65 @@ class _DonarScreenState extends State<DonarScreen> {
         bottom: false,
         child: SizedBox(
           height: 60,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              const Text(
-                'Donar a mynewFriend',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.black,
-                ),
-              ),
-              Positioned(
-                left: 16,
-                child: GestureDetector(
-                  onTap: () => Navigator.maybePop(context),
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.grey.shade300),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 44,
+                  child: Center(
+                    child: GestureDetector(
+                      onTap: () => Navigator.maybePop(context),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.grey.shade300),
+                        ),
+                        child: const Icon(
+                          Icons.chevron_left,
+                          size: 22,
+                          color: Colors.black,
+                        ),
+                      ),
                     ),
-                    child: const Icon(Icons.chevron_left,
-                        size: 22, color: Colors.black),
                   ),
                 ),
-              ),
-            ],
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Text(
+                      'Donar a mynewFriend',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: 44,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: IconButton(
+                      tooltip: 'Favoritos',
+                      onPressed: widget.onFavoritos,
+                      icon: const Icon(Icons.favorite_border),
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        side: BorderSide(color: Colors.grey.shade300),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -202,8 +243,10 @@ class _DonarScreenState extends State<DonarScreen> {
                     : materialSeleccionado.add(opcion);
               }),
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 15, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 15,
+                  vertical: 7,
+                ),
                 decoration: BoxDecoration(
                   color: activo ? amarillo : Colors.white,
                   borderRadius: BorderRadius.circular(20),
@@ -278,8 +321,10 @@ class _DonarScreenState extends State<DonarScreen> {
               _filaDato('Banco', 'Nombre del banco'),
               Row(
                 children: [
-                  const Text('CLABE',
-                      style: TextStyle(fontSize: 10, color: textoGris)),
+                  const Text(
+                    'CLABE',
+                    style: TextStyle(fontSize: 10, color: textoGris),
+                  ),
                   const Spacer(),
                   const Text(
                     clabe,
@@ -304,8 +349,10 @@ class _DonarScreenState extends State<DonarScreen> {
               child: GestureDetector(
                 onTap: () => setState(() => _montoCtrl.text = valor),
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 15,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: activo ? morado : const Color(0xFFF1F1F1),
                     borderRadius: BorderRadius.circular(20),
@@ -330,7 +377,8 @@ class _DonarScreenState extends State<DonarScreen> {
         const SizedBox(height: 12),
         // Subir comprobante (solo visual)
         GestureDetector(
-          onTap: () => _confirmar('Subir comprobante estará disponible pronto.'),
+          onTap: () =>
+              _confirmar('Subir comprobante estará disponible pronto.'),
           child: CustomPaint(
             painter: _BordePunteado(),
             child: const SizedBox(
@@ -339,15 +387,21 @@ class _DonarScreenState extends State<DonarScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.file_upload_outlined,
-                      size: 24, color: Color(0xFF333333)),
+                  Icon(
+                    Icons.file_upload_outlined,
+                    size: 24,
+                    color: Color(0xFF333333),
+                  ),
                   SizedBox(height: 6),
-                  Text('Subir comprobante de depósito',
-                      style:
-                          TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                  Text(
+                    'Subir comprobante de depósito',
+                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+                  ),
                   SizedBox(height: 2),
-                  Text('Foto o PDF · opcional',
-                      style: TextStyle(fontSize: 8, color: textoGris)),
+                  Text(
+                    'Foto o PDF · opcional',
+                    style: TextStyle(fontSize: 8, color: textoGris),
+                  ),
                 ],
               ),
             ),
@@ -389,8 +443,10 @@ class _DonarScreenState extends State<DonarScreen> {
                 children: [
                   Icon(Icons.location_on, size: 17, color: morado),
                   SizedBox(width: 8),
-                  Text('Refugio ItiKaax · Pachuca de Soto, Hgo.',
-                      style: TextStyle(fontSize: 10, color: Color(0xFF4A4A4A))),
+                  Text(
+                    'Refugio ItiKaax · Pachuca de Soto, Hgo.',
+                    style: TextStyle(fontSize: 10, color: Color(0xFF4A4A4A)),
+                  ),
                 ],
               ),
               SizedBox(height: 8),
@@ -398,8 +454,10 @@ class _DonarScreenState extends State<DonarScreen> {
                 children: [
                   Icon(Icons.access_time_filled, size: 17, color: morado),
                   SizedBox(width: 8),
-                  Text('Lunes a sábado · 10:00 a 17:00',
-                      style: TextStyle(fontSize: 10, color: Color(0xFF4A4A4A))),
+                  Text(
+                    'Lunes a sábado · 10:00 a 17:00',
+                    style: TextStyle(fontSize: 10, color: Color(0xFF4A4A4A)),
+                  ),
                 ],
               ),
             ],
@@ -435,8 +493,8 @@ class _DonarScreenState extends State<DonarScreen> {
                   fechaVisita == null
                       ? 'Selecciona una fecha'
                       : '${fechaVisita!.day.toString().padLeft(2, '0')}/'
-                          '${fechaVisita!.month.toString().padLeft(2, '0')}/'
-                          '${fechaVisita!.year}',
+                            '${fechaVisita!.month.toString().padLeft(2, '0')}/'
+                            '${fechaVisita!.year}',
                   style: TextStyle(
                     fontSize: fechaVisita == null ? 10 : 12,
                     color: fechaVisita == null
@@ -480,11 +538,15 @@ class _DonarScreenState extends State<DonarScreen> {
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         children: [
-          Text(etiqueta, style: const TextStyle(fontSize: 10, color: textoGris)),
+          Text(
+            etiqueta,
+            style: const TextStyle(fontSize: 10, color: textoGris),
+          ),
           const Spacer(),
-          Text(valor,
-              style:
-                  const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+          Text(
+            valor,
+            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+          ),
         ],
       ),
     );
@@ -518,8 +580,7 @@ class _DonarScreenState extends State<DonarScreen> {
           backgroundColor: morado,
           foregroundColor: Colors.white,
           elevation: 0,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
       ),
     );
@@ -527,9 +588,9 @@ class _DonarScreenState extends State<DonarScreen> {
 
   InputDecoration _decoracion(String hint) {
     OutlineInputBorder borde(Color c) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: c, width: 0.9),
-        );
+      borderRadius: BorderRadius.circular(8),
+      borderSide: BorderSide(color: c, width: 0.9),
+    );
 
     return InputDecoration(
       hintText: hint,
@@ -605,13 +666,17 @@ class _OpcionDonacion extends StatelessWidget {
                   Text(
                     titulo,
                     style: const TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.bold),
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     subtitulo,
                     style: const TextStyle(
-                        fontSize: 9, color: _DonarScreenState.textoGris),
+                      fontSize: 9,
+                      color: _DonarScreenState.textoGris,
+                    ),
                   ),
                 ],
               ),
@@ -659,10 +724,9 @@ class _BordePunteado extends CustomPainter {
       ..style = PaintingStyle.stroke;
 
     final path = Path()
-      ..addRRect(RRect.fromRectAndRadius(
-        Offset.zero & size,
-        const Radius.circular(8),
-      ));
+      ..addRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(8)),
+      );
 
     for (final metrica in path.computeMetrics()) {
       double d = 0;
