@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
- 
+
 import 'core_theme.dart';
- 
+import 'donar_screen.dart' show DonarScreen;
+
 /// Estructura base de las pantallas: header + contenido + barra inferior.
 /// (Código que ya estaba en este archivo; se conserva por si otra pantalla lo usa.)
 class BaseScreen extends StatelessWidget {
@@ -10,7 +11,7 @@ class BaseScreen extends StatelessWidget {
   final ValueChanged<int>? onTabChanged;
   final VoidCallback? onFavoritos;
   final bool mostrarFavoritos;
- 
+
   const BaseScreen({
     super.key,
     required this.body,
@@ -19,7 +20,7 @@ class BaseScreen extends StatelessWidget {
     this.onFavoritos,
     this.mostrarFavoritos = true,
   });
- 
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -56,7 +57,10 @@ class BaseScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: const Color(0xFFF6F6F6),
                     shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xFF9D9D9D), width: 0.8),
+                    border: Border.all(
+                      color: const Color(0xFF9D9D9D),
+                      width: 0.8,
+                    ),
                   ),
                   child: const Icon(
                     Icons.favorite_border,
@@ -76,25 +80,42 @@ class BaseScreen extends StatelessWidget {
         backgroundColor: const Color(0xFFF8F8F8),
         selectedItemColor: AppColors.primario,
         unselectedItemColor: AppColors.deshabilitado,
-        selectedLabelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-        unselectedLabelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+        selectedLabelStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+        ),
+        unselectedLabelStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+        ),
         items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: 'Inicio'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home_rounded),
+            label: 'Inicio',
+          ),
           BottomNavigationBarItem(icon: Icon(Icons.pets), label: 'Solicitudes'),
-          BottomNavigationBarItem(icon: Icon(Icons.report_rounded), label: 'Reportar'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.report_rounded),
+            label: 'Reportar',
+          ),
           BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Perfil'),
         ],
       ),
     );
   }
 }
- 
+
 /// Pantalla "Acerca de" (frame "datos empresa" del Figma).
 class AcercaDeScreen extends StatelessWidget {
-  final ValueChanged<int>? onTabChanged;
- 
-  const AcercaDeScreen({super.key, this.onTabChanged});
- 
+  final ValueChanged<int> onTabChanged;
+  final VoidCallback onFavoritos;
+
+  const AcercaDeScreen({
+    super.key,
+    required this.onTabChanged,
+    required this.onFavoritos,
+  });
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -129,6 +150,20 @@ class AcercaDeScreen extends StatelessWidget {
             ),
           ],
         ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: IconButton(
+              tooltip: 'Favoritos',
+              onPressed: onFavoritos,
+              icon: const Icon(Icons.favorite_border, color: Color(0xFF262626)),
+              style: IconButton.styleFrom(
+                backgroundColor: const Color(0xFFF9F9F9),
+                side: const BorderSide(color: Color(0xFFB9B9B9), width: 0.8),
+              ),
+            ),
+          ),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 15, 18, 24),
@@ -180,7 +215,7 @@ class AcercaDeScreen extends StatelessWidget {
               ],
             ),
           ),
- 
+
           const _Seccion(
             titulo: 'Nuestra misión',
             child: _Parrafo(
@@ -198,12 +233,18 @@ class AcercaDeScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Renglon(icono: Icons.check_circle_outline, texto: 'Mayor de 18 años'),
+                _Renglon(
+                  icono: Icons.check_circle_outline,
+                  texto: 'Mayor de 18 años',
+                ),
                 _Renglon(
                   icono: Icons.check_circle_outline,
                   texto: 'Identificación y comprobante de domicilio',
                 ),
-                _Renglon(icono: Icons.check_circle_outline, texto: 'Compromiso de esterilización'),
+                _Renglon(
+                  icono: Icons.check_circle_outline,
+                  texto: 'Compromiso de esterilización',
+                ),
               ],
             ),
           ),
@@ -215,11 +256,14 @@ class AcercaDeScreen extends StatelessWidget {
               children: [
                 _Renglon(icono: Icons.mail_outline, texto: 'hola@itikaax.mx'),
                 _Renglon(icono: Icons.phone_outlined, texto: '771 123 4567'),
-                _Renglon(icono: Icons.alternate_email, texto: '@itikaax.pachuca'),
+                _Renglon(
+                  icono: Icons.alternate_email,
+                  texto: '@itikaax.pachuca',
+                ),
               ],
             ),
           ),
- 
+
           // Donaciones
           const SizedBox(height: 16),
           const Text(
@@ -236,7 +280,15 @@ class AcercaDeScreen extends StatelessWidget {
             height: 44,
             child: ElevatedButton.icon(
               onPressed: () {
-                // TODO: abrir la pantalla de donaciones
+                Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => DonarScreen(
+                      onTabChanged: onTabChanged,
+                      onFavoritos: onFavoritos,
+                    ),
+                  ),
+                );
               },
               icon: const Icon(Icons.favorite_border, size: 15),
               label: const Text(
@@ -248,7 +300,9 @@ class AcercaDeScreen extends StatelessWidget {
                 foregroundColor: Colors.white,
                 elevation: 0,
                 padding: EdgeInsets.zero,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(9),
+                ),
               ),
             ),
           ),
@@ -277,15 +331,19 @@ class AcercaDeScreen extends StatelessWidget {
     );
   }
 }
- 
+
 /// Bloque con título y contenido, separado por una línea abajo.
 class _Seccion extends StatelessWidget {
   final String titulo;
   final Widget child;
   final bool conLinea;
- 
-  const _Seccion({required this.titulo, required this.child, this.conLinea = true});
- 
+
+  const _Seccion({
+    required this.titulo,
+    required this.child,
+    this.conLinea = true,
+  });
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -293,7 +351,9 @@ class _Seccion extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 13),
       decoration: BoxDecoration(
         border: conLinea
-            ? const Border(bottom: BorderSide(color: Color(0xFFD1D1D1), width: 0.8))
+            ? const Border(
+                bottom: BorderSide(color: Color(0xFFD1D1D1), width: 0.8),
+              )
             : null,
       ),
       child: Column(
@@ -301,7 +361,10 @@ class _Seccion extends StatelessWidget {
         children: [
           Text(
             titulo,
-            style: const TextStyle(fontSize: 13, color: AppColors.textoprincipal),
+            style: const TextStyle(
+              fontSize: 13,
+              color: AppColors.textoprincipal,
+            ),
           ),
           const SizedBox(height: 6),
           child,
@@ -310,28 +373,32 @@ class _Seccion extends StatelessWidget {
     );
   }
 }
- 
+
 class _Parrafo extends StatelessWidget {
   final String texto;
- 
+
   const _Parrafo(this.texto);
- 
+
   @override
   Widget build(BuildContext context) {
     return Text(
       texto,
-      style: const TextStyle(fontSize: 10, height: 1.5, color: Color(0xFF606060)),
+      style: const TextStyle(
+        fontSize: 10,
+        height: 1.5,
+        color: Color(0xFF606060),
+      ),
     );
   }
 }
- 
+
 /// Renglón con ícono y texto (requisitos y contacto).
 class _Renglon extends StatelessWidget {
   final IconData icono;
   final String texto;
- 
+
   const _Renglon({required this.icono, required this.texto});
- 
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -340,7 +407,10 @@ class _Renglon extends StatelessWidget {
         children: [
           Icon(icono, size: 15, color: const Color(0xFF555555)),
           const SizedBox(width: 7),
-          Text(texto, style: const TextStyle(fontSize: 9.5, color: Color(0xFF595959))),
+          Text(
+            texto,
+            style: const TextStyle(fontSize: 9.5, color: Color(0xFF595959)),
+          ),
         ],
       ),
     );
