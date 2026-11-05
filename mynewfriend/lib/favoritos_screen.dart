@@ -11,11 +11,13 @@ class FavoritosScreen extends StatefulWidget {
 
   /// Función del catálogo para agregar/quitar un favorito.
   final void Function(String nombre) onFavorito;
+  final ValueChanged<int> onTabChanged;
 
   const FavoritosScreen({
     super.key,
     required this.favoritos,
     required this.onFavorito,
+    required this.onTabChanged,
   });
 
   // Paleta del diseño
@@ -65,8 +67,9 @@ class _FavoritosScreenState extends State<FavoritosScreen> {
                         MaterialPageRoute(
                           builder: (_) => PetsDetailsScreen(
                             mascota: mascota,
-                            esFavorito:
-                                widget.favoritos.contains(mascota.nombre),
+                            esFavorito: widget.favoritos.contains(
+                              mascota.nombre,
+                            ),
                             onFavorito: () => widget.onFavorito(mascota.nombre),
                           ),
                         ),
@@ -115,8 +118,11 @@ class _FavoritosScreenState extends State<FavoritosScreen> {
                       shape: BoxShape.circle,
                       border: Border.all(color: Colors.grey.shade300),
                     ),
-                    child: const Icon(Icons.chevron_left,
-                        size: 22, color: Colors.black),
+                    child: const Icon(
+                      Icons.chevron_left,
+                      size: 22,
+                      color: Colors.black,
+                    ),
                   ),
                 ),
               ),
@@ -144,8 +150,11 @@ class _FavoritosScreenState extends State<FavoritosScreen> {
               color: FavoritosScreen.rosa,
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.favorite_border,
-                color: Colors.white, size: 24),
+            child: const Icon(
+              Icons.favorite_border,
+              color: Colors.white,
+              size: 24,
+            ),
           ),
           const SizedBox(height: 12),
           const Text(
@@ -160,7 +169,10 @@ class _FavoritosScreenState extends State<FavoritosScreen> {
           const Text(
             'Explora el catálogo y guarda a quienes quieras conocer.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 10, color: FavoritosScreen.textoSecundario),
+            style: TextStyle(
+              fontSize: 10,
+              color: FavoritosScreen.textoSecundario,
+            ),
           ),
           const SizedBox(height: 12),
           GestureDetector(
@@ -182,22 +194,25 @@ class _FavoritosScreenState extends State<FavoritosScreen> {
 
   // ---------- Barra inferior ----------
   Widget _barraInferior() {
-    Widget item(IconData icono, String texto) {
+    Widget item(IconData icono, String texto, int index) {
       return Expanded(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icono, color: FavoritosScreen.gris, size: 24),
-            const SizedBox(height: 4),
-            Text(
-              texto,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: FavoritosScreen.gris,
+        child: InkWell(
+          onTap: () => widget.onTabChanged(index),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icono, color: FavoritosScreen.gris, size: 24),
+              const SizedBox(height: 4),
+              Text(
+                texto,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: FavoritosScreen.gris,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     }
@@ -213,10 +228,10 @@ class _FavoritosScreenState extends State<FavoritosScreen> {
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(
             children: [
-              item(Icons.home_rounded, 'Inicio'),
-              item(Icons.pets, 'Solicitudes'),
-              item(Icons.report_rounded, 'Reportar'),
-              item(Icons.person, 'Perfil'),
+              item(Icons.home_rounded, 'Inicio', 0),
+              item(Icons.pets, 'Solicitudes', 1),
+              item(Icons.report_rounded, 'Reportar', 2),
+              item(Icons.person, 'Perfil', 3),
             ],
           ),
         ),
@@ -246,7 +261,7 @@ class _TarjetaFavorito extends StatelessWidget {
     return Image.asset(
       rutaImagen,
       fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => Container(color: Colors.grey.shade300),
+      errorBuilder: (_, _, _) => Container(color: Colors.grey.shade300),
     );
   }
 
@@ -283,8 +298,11 @@ class _TarjetaFavorito extends StatelessWidget {
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.grey.shade300),
                       ),
-                      child: const Icon(Icons.favorite,
-                          size: 14, color: FavoritosScreen.rosa),
+                      child: const Icon(
+                        Icons.favorite,
+                        size: 14,
+                        color: FavoritosScreen.rosa,
+                      ),
                     ),
                   ),
                 ),

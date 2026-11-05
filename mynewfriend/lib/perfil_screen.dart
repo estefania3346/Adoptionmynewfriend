@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
- 
+
 import 'auth_repository.dart';
 import 'auth_screen.dart';
 import 'core_theme.dart';
- 
+
 /// Pantalla "Mi perfil" (frame "perfil" del Figma).
 class PerfilScreen extends StatelessWidget {
-  const PerfilScreen({super.key});
- 
+  final ValueChanged<int> onTabChanged;
+  final VoidCallback onFavoritos;
+
+  const PerfilScreen({
+    super.key,
+    required this.onTabChanged,
+    required this.onFavoritos,
+  });
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -41,6 +48,20 @@ class PerfilScreen extends StatelessWidget {
             ),
           ],
         ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: IconButton(
+              tooltip: 'Favoritos',
+              onPressed: onFavoritos,
+              icon: const Icon(Icons.favorite_border, color: Color(0xFF262626)),
+              style: IconButton.styleFrom(
+                backgroundColor: const Color(0xFFF9F9F9),
+                side: const BorderSide(color: Color(0xFFB9B9B9), width: 0.8),
+              ),
+            ),
+          ),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
@@ -53,7 +74,11 @@ class PerfilScreen extends StatelessWidget {
                 const CircleAvatar(
                   radius: 28,
                   backgroundColor: AppColors.placeholderImagen,
-                  child: Icon(Icons.person_outline, size: 28, color: Color(0xFF555555)),
+                  child: Icon(
+                    Icons.person_outline,
+                    size: 28,
+                    color: Color(0xFF555555),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -90,7 +115,7 @@ class PerfilScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
- 
+
           // Datos personales (por ahora de ejemplo)
           _Tarjeta(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
@@ -101,7 +126,10 @@ class PerfilScreen extends StatelessWidget {
                   children: [
                     const Text(
                       'Datos personales',
-                      style: TextStyle(fontSize: 13, color: AppColors.textoprincipal),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textoprincipal,
+                      ),
                     ),
                     _BotonCircular(
                       icono: Icons.edit,
@@ -112,11 +140,23 @@ class PerfilScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                const _Dato(titulo: 'Nombre completo', valor: 'Ana Pérez Hernández'),
+                const _Dato(
+                  titulo: 'Nombre completo',
+                  valor: 'Ana Pérez Hernández',
+                ),
                 const _Dato(titulo: 'Teléfono', valor: '771 123 4567'),
-                const _Dato(titulo: 'Colonia o municipio', valor: 'Centro, Pachuca'),
-                const _Dato(titulo: 'Tipo de vivienda', valor: 'Casa con patio'),
-                const _Dato(titulo: '¿Tienes otras mascotas?', valor: 'Sí, 1 perro'),
+                const _Dato(
+                  titulo: 'Colonia o municipio',
+                  valor: 'Centro, Pachuca',
+                ),
+                const _Dato(
+                  titulo: 'Tipo de vivienda',
+                  valor: 'Casa con patio',
+                ),
+                const _Dato(
+                  titulo: '¿Tienes otras mascotas?',
+                  valor: 'Sí, 1 perro',
+                ),
                 const Divider(height: 1, color: Color(0xFFD1D1D1)),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 9),
@@ -128,7 +168,10 @@ class PerfilScreen extends StatelessWidget {
                         style: TextStyle(fontSize: 9, color: Color(0xFF606060)),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xCCB6EAE8),
                           borderRadius: BorderRadius.circular(AppRadius.chip),
@@ -149,7 +192,7 @@ class PerfilScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
- 
+
           // Botón Modificar mis datos
           SizedBox(
             height: 42,
@@ -167,12 +210,14 @@ class PerfilScreen extends StatelessWidget {
                 foregroundColor: Colors.white,
                 elevation: 0,
                 padding: EdgeInsets.zero,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(9),
+                ),
               ),
             ),
           ),
           const SizedBox(height: 12),
- 
+
           // Accesos
           _Tarjeta(
             child: Column(
@@ -180,9 +225,7 @@ class PerfilScreen extends StatelessWidget {
                 _Acceso(
                   icono: Icons.favorite_border,
                   texto: 'Mis favoritos',
-                  onTap: () {
-                    // TODO: abrir pantalla de favoritos
-                  },
+                  onTap: onFavoritos,
                 ),
                 _Acceso(
                   icono: Icons.info_outline,
@@ -201,7 +244,9 @@ class PerfilScreen extends StatelessWidget {
                     // TODO: llamar aquí al método de AuthRepository que cierra sesión
                     Navigator.pushAndRemoveUntil(
                       context,
-                      MaterialPageRoute(builder: (context) => const AuthScreen()),
+                      MaterialPageRoute(
+                        builder: (context) => const AuthScreen(),
+                      ),
                       (route) => false,
                     );
                   },
@@ -211,17 +256,37 @@ class PerfilScreen extends StatelessWidget {
           ),
         ],
       ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: 3,
+        onTap: onTabChanged,
+        type: BottomNavigationBarType.fixed,
+        backgroundColor: const Color(0xFFF8F8F8),
+        selectedItemColor: AppColors.primario,
+        unselectedItemColor: AppColors.deshabilitado,
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home_rounded),
+            label: 'Inicio',
+          ),
+          BottomNavigationBarItem(icon: Icon(Icons.pets), label: 'Solicitudes'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.report_rounded),
+            label: 'Reportar',
+          ),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Perfil'),
+        ],
+      ),
     );
   }
 }
- 
+
 /// Recuadro blanco con borde gris.
 class _Tarjeta extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;
- 
+
   const _Tarjeta({required this.child, this.padding = EdgeInsets.zero});
- 
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -235,14 +300,14 @@ class _Tarjeta extends StatelessWidget {
     );
   }
 }
- 
+
 /// Renglón de "Datos personales": título a la izquierda, valor a la derecha.
 class _Dato extends StatelessWidget {
   final String titulo;
   final String valor;
- 
+
   const _Dato({required this.titulo, required this.valor});
- 
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -253,7 +318,10 @@ class _Dato extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(titulo, style: const TextStyle(fontSize: 9, color: Color(0xFF606060))),
+              Text(
+                titulo,
+                style: const TextStyle(fontSize: 9, color: Color(0xFF606060)),
+              ),
               Text(
                 valor,
                 style: const TextStyle(
@@ -269,7 +337,7 @@ class _Dato extends StatelessWidget {
     );
   }
 }
- 
+
 /// Renglón de acceso (Mis favoritos, Acerca de, Cerrar sesión).
 class _Acceso extends StatelessWidget {
   final IconData icono;
@@ -277,7 +345,7 @@ class _Acceso extends StatelessWidget {
   final VoidCallback onTap;
   final Color color;
   final bool mostrarFlecha;
- 
+
   const _Acceso({
     required this.icono,
     required this.texto,
@@ -285,11 +353,13 @@ class _Acceso extends StatelessWidget {
     this.color = AppColors.textoprincipal,
     this.mostrarFlecha = true,
   });
- 
+
   @override
   Widget build(BuildContext context) {
-    final colorIcono = color == AppColors.textoprincipal ? AppColors.secundario : color;
- 
+    final colorIcono = color == AppColors.textoprincipal
+        ? AppColors.secundario
+        : color;
+
     return InkWell(
       onTap: onTap,
       child: SizedBox(
@@ -303,11 +373,19 @@ class _Acceso extends StatelessWidget {
               Expanded(
                 child: Text(
                   texto,
-                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color),
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: color,
+                  ),
                 ),
               ),
               if (mostrarFlecha)
-                const Icon(Icons.chevron_right, size: 14, color: Color(0xFF777777)),
+                const Icon(
+                  Icons.chevron_right,
+                  size: 14,
+                  color: Color(0xFF777777),
+                ),
             ],
           ),
         ),
@@ -315,14 +393,14 @@ class _Acceso extends StatelessWidget {
     );
   }
 }
- 
+
 /// Botón redondo pequeño (editar).
 class _BotonCircular extends StatelessWidget {
   final IconData icono;
   final VoidCallback onTap;
- 
+
   const _BotonCircular({required this.icono, required this.onTap});
- 
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
