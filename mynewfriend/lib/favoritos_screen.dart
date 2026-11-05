@@ -94,6 +94,7 @@ class _FavoritosScreenState extends State<FavoritosScreen> {
       child: SafeArea(
         bottom: false,
         child: SizedBox(
+          width: double.infinity, // ocupa todo el ancho para que el botón quede a la izquierda
           height: 60,
           child: Stack(
             alignment: Alignment.center,
