@@ -114,9 +114,9 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Image.asset(
-                  'img/logo_2.png',
-                  width: 220,
-                  height: 200,
+                  'Imagenes/logo.png',
+                  width: 140,
+                  height: 140,
                   fit: BoxFit.contain,
                 ),
                 const SizedBox(height: AppSpacing.lg),

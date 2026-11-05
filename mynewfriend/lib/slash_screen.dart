@@ -23,7 +23,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Future<void> _decidirDestino() async {
     final sesionFuture = _auth.cambiosDeSesion.first;
-    await Future.delayed(const Duration(seconds: 2));
+    await Future.delayed(const Duration(seconds: 4));
     final usuario = await sesionFuture;
     if (!mounted) return;
     Navigator.pushReplacement(
@@ -50,7 +50,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   children: [
                     Image.asset(
                       'Imagenes/logo.png',
-                      width: 149,
+                      width: 210,
                       fit: BoxFit.contain,
                     ),
                     const SizedBox(height: AppSpacing.sm),
