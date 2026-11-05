@@ -1,31 +1,3 @@
-Claude
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Perfil screen · DART
 import 'package:flutter/material.dart';
  
 import 'acerca_de_screen.dart';
@@ -453,4 +425,3 @@ class _BotonCircular extends StatelessWidget {
   }
 }
  
-Claude terminó la respuesta
