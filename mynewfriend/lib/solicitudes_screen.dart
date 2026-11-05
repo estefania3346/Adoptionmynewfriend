@@ -2,21 +2,20 @@ import 'package:flutter/material.dart';
 
 import 'core_theme.dart';
 
-/// Estructura base de las pantallas: header + contenido + barra inferior.
-class BaseScreen extends StatelessWidget {
+class DestinationShell extends StatelessWidget {
+  final String titulo;
   final Widget body;
   final int tabActual;
-  final ValueChanged<int>? onTabChanged;
-  final VoidCallback? onFavoritos;
-  final bool mostrarFavoritos;
+  final ValueChanged<int> onTabChanged;
+  final VoidCallback onFavoritos;
 
-  const BaseScreen({
+  const DestinationShell({
     super.key,
+    required this.titulo,
     required this.body,
-    this.tabActual = 0,
-    this.onTabChanged,
-    this.onFavoritos,
-    this.mostrarFavoritos = true,
+    required this.tabActual,
+    required this.onTabChanged,
+    required this.onFavoritos,
   });
 
   @override
@@ -28,13 +27,13 @@ class BaseScreen extends StatelessWidget {
         elevation: 0,
         automaticallyImplyLeading: false,
         titleSpacing: 20,
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.pets, color: AppColors.secundario, size: 22),
-            SizedBox(width: 8),
+            const Icon(Icons.pets, color: AppColors.secundario, size: 22),
+            const SizedBox(width: 8),
             Text(
-              'mis solicitudes',
-              style: TextStyle(
+              titulo,
+              style: const TextStyle(
                 color: AppColors.primario,
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -44,27 +43,22 @@ class BaseScreen extends StatelessWidget {
           ],
         ),
         actions: [
-          if (mostrarFavoritos)
-            Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: GestureDetector(
-                onTap: onFavoritos,
-                child: Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF6F6F6),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xFF9D9D9D), width: 0.8),
-                  ),
-                  child: const Icon(
-                    Icons.favorite_border,
-                    size: 20,
-                    color: Color(0xFF262626),
-                  ),
-                ),
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: IconButton(
+              tooltip: 'Favoritos',
+              onPressed: onFavoritos,
+              icon: const Icon(
+                Icons.favorite_border,
+                size: 20,
+                color: Color(0xFF262626),
+              ),
+              style: IconButton.styleFrom(
+                backgroundColor: const Color(0xFFF6F6F6),
+                side: const BorderSide(color: Color(0xFF9D9D9D), width: 0.8),
               ),
             ),
+          ),
         ],
       ),
       body: body,
@@ -75,15 +69,49 @@ class BaseScreen extends StatelessWidget {
         backgroundColor: const Color(0xFFF8F8F8),
         selectedItemColor: AppColors.primario,
         unselectedItemColor: AppColors.deshabilitado,
-        selectedLabelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-        unselectedLabelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+        selectedLabelStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+        ),
+        unselectedLabelStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+        ),
         items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: 'Inicio'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home_rounded),
+            label: 'Inicio',
+          ),
           BottomNavigationBarItem(icon: Icon(Icons.pets), label: 'Solicitudes'),
-          BottomNavigationBarItem(icon: Icon(Icons.report_rounded), label: 'Reportar'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.report_rounded),
+            label: 'Reportar',
+          ),
           BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Perfil'),
         ],
       ),
+    );
+  }
+}
+
+class SolicitudesScreen extends StatelessWidget {
+  final ValueChanged<int> onTabChanged;
+  final VoidCallback onFavoritos;
+
+  const SolicitudesScreen({
+    super.key,
+    required this.onTabChanged,
+    required this.onFavoritos,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return DestinationShell(
+      titulo: 'mis solicitudes',
+      tabActual: 1,
+      onTabChanged: onTabChanged,
+      onFavoritos: onFavoritos,
+      body: const Center(child: Text('Pantalla de solicitudes')),
     );
   }
 }
