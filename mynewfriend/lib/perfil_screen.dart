@@ -4,9 +4,10 @@ import 'acercade_screen.dart';
 import 'auth_repository.dart';
 import 'auth_screen.dart';
 import 'core_theme.dart';
+import 'modificardatos_screen.dart';
 
 /// Pantalla "Mi perfil" (frame "perfil" del Figma).
-class PerfilScreen extends StatelessWidget {
+class PerfilScreen extends StatefulWidget {
   final ValueChanged<int> onTabChanged;
   final VoidCallback onFavoritos;
 
@@ -15,6 +16,32 @@ class PerfilScreen extends StatelessWidget {
     required this.onTabChanged,
     required this.onFavoritos,
   });
+
+  @override
+  State<PerfilScreen> createState() => _PerfilScreenState();
+}
+
+class _PerfilScreenState extends State<PerfilScreen> {
+  final Map<String, String> _datos = {
+    'nombre': 'Ana Pérez Hernández',
+    'telefono': '771 123 4567',
+    'ubicacion': 'Centro, Pachuca',
+    'vivienda': 'Casa con patio',
+    'mascotas': 'Sí, 1 perro',
+    'hogarTemporal': 'Disponible',
+  };
+
+  void _editarDatos() {
+    Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ModificarDatosScreen(
+          datosIniciales: Map<String, String>.of(_datos),
+          onTabChanged: widget.onTabChanged,
+          onFavoritos: widget.onFavoritos,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +81,7 @@ class PerfilScreen extends StatelessWidget {
             padding: const EdgeInsets.only(right: 16),
             child: IconButton(
               tooltip: 'Favoritos',
-              onPressed: onFavoritos,
+              onPressed: widget.onFavoritos,
               icon: const Icon(Icons.favorite_border, color: Color(0xFF262626)),
               style: IconButton.styleFrom(
                 backgroundColor: const Color(0xFFF9F9F9),
@@ -132,31 +159,20 @@ class PerfilScreen extends StatelessWidget {
                         color: AppColors.textoprincipal,
                       ),
                     ),
-                    _BotonCircular(
-                      icono: Icons.edit,
-                      onTap: () {
-                        // TODO: abrir pantalla modificar_datos
-                      },
-                    ),
+                    _BotonCircular(icono: Icons.edit, onTap: _editarDatos),
                   ],
                 ),
                 const SizedBox(height: 8),
-                const _Dato(
-                  titulo: 'Nombre completo',
-                  valor: 'Ana Pérez Hernández',
-                ),
-                const _Dato(titulo: 'Teléfono', valor: '771 123 4567'),
-                const _Dato(
+                _Dato(titulo: 'Nombre completo', valor: _datos['nombre']!),
+                _Dato(titulo: 'Teléfono', valor: _datos['telefono']!),
+                _Dato(
                   titulo: 'Colonia o municipio',
-                  valor: 'Centro, Pachuca',
+                  valor: _datos['ubicacion']!,
                 ),
-                const _Dato(
-                  titulo: 'Tipo de vivienda',
-                  valor: 'Casa con patio',
-                ),
-                const _Dato(
+                _Dato(titulo: 'Tipo de vivienda', valor: _datos['vivienda']!),
+                _Dato(
                   titulo: '¿Tienes otras mascotas?',
-                  valor: 'Sí, 1 perro',
+                  valor: _datos['mascotas']!,
                 ),
                 const Divider(height: 1, color: Color(0xFFD1D1D1)),
                 Padding(
@@ -177,9 +193,9 @@ class PerfilScreen extends StatelessWidget {
                           color: const Color(0xCCB6EAE8),
                           borderRadius: BorderRadius.circular(AppRadius.chip),
                         ),
-                        child: const Text(
-                          'Disponible',
-                          style: TextStyle(
+                        child: Text(
+                          _datos['hogarTemporal']!,
+                          style: const TextStyle(
                             fontSize: 9,
                             fontWeight: FontWeight.bold,
                             color: Color(0xFF505050),
@@ -199,7 +215,7 @@ class PerfilScreen extends StatelessWidget {
             height: 42,
             child: ElevatedButton.icon(
               onPressed: () {
-                // TODO: abrir pantalla modificar_datos
+                _editarDatos();
               },
               icon: const Icon(Icons.edit, size: 15),
               label: const Text(
@@ -226,7 +242,7 @@ class PerfilScreen extends StatelessWidget {
                 _Acceso(
                   icono: Icons.favorite_border,
                   texto: 'Mis favoritos',
-                  onTap: onFavoritos,
+                  onTap: widget.onFavoritos,
                 ),
                 _Acceso(
                   icono: Icons.info_outline,
@@ -236,8 +252,8 @@ class PerfilScreen extends StatelessWidget {
                       context,
                       MaterialPageRoute(
                         builder: (context) => AcercaDeScreen(
-                          onTabChanged: onTabChanged,
-                          onFavoritos: onFavoritos,
+                          onTabChanged: widget.onTabChanged,
+                          onFavoritos: widget.onFavoritos,
                         ),
                       ),
                     );
@@ -267,7 +283,7 @@ class PerfilScreen extends StatelessWidget {
       ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: 3,
-        onTap: onTabChanged,
+        onTap: widget.onTabChanged,
         type: BottomNavigationBarType.fixed,
         backgroundColor: const Color(0xFFF8F8F8),
         selectedItemColor: AppColors.primario,
