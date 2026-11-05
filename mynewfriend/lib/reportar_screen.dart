@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
 
-import 'base_screen.dart';
 import 'core_theme.dart';
+import 'solicitudes_screen.dart';
 
 /// Pantalla "Reportar" (frame "reportar" del Figma).
 /// Usa BaseScreen para respetar el header y la barra inferior.
 class ReportarScreen extends StatefulWidget {
-  final ValueChanged<int>? onTabChanged;
+  final ValueChanged<int> onTabChanged;
+  final VoidCallback onFavoritos;
 
-  const ReportarScreen({super.key, this.onTabChanged});
+  const ReportarScreen({
+    super.key,
+    required this.onTabChanged,
+    required this.onFavoritos,
+  });
 
   @override
   State<ReportarScreen> createState() => _ReportarScreenState();
@@ -62,10 +67,11 @@ class _ReportarScreenState extends State<ReportarScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BaseScreen(
-      tabActual: 2, // Reportar
+    return DestinationShell(
+      titulo: 'reportar',
+      tabActual: 2,
       onTabChanged: widget.onTabChanged,
-      mostrarFavoritos: false,
+      onFavoritos: widget.onFavoritos,
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,8 +98,9 @@ class _ReportarScreenState extends State<ReportarScreen> {
                             titulo: 'Animal abandonado',
                             icono: Icons.home_outlined,
                             seleccionado: tipoReporte == 'Animal abandonado',
-                            onTap: () =>
-                                setState(() => tipoReporte = 'Animal abandonado'),
+                            onTap: () => setState(
+                              () => tipoReporte = 'Animal abandonado',
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -117,8 +124,11 @@ class _ReportarScreenState extends State<ReportarScreen> {
                       style: const TextStyle(fontSize: 12),
                       decoration: _decoracion(
                         'Calle, colonia o referencias',
-                        sufijo: const Icon(Icons.location_on_outlined,
-                            size: 20, color: Color(0xFF333333)),
+                        sufijo: const Icon(
+                          Icons.location_on_outlined,
+                          size: 20,
+                          color: Color(0xFF333333),
+                        ),
                       ),
                       validator: (v) => (v == null || v.trim().isEmpty)
                           ? 'Escribe la ubicación'
@@ -129,7 +139,7 @@ class _ReportarScreenState extends State<ReportarScreen> {
                     // Tipo de animal: solo Perro o Gato
                     _etiqueta('Tipo de animal'),
                     DropdownButtonFormField<String>(
-                      value: tipoAnimal,
+                      initialValue: tipoAnimal,
                       isExpanded: true,
                       icon: const Icon(Icons.keyboard_arrow_down, size: 22),
                       style: const TextStyle(fontSize: 12, color: Colors.black),
@@ -190,7 +200,10 @@ class _ReportarScreenState extends State<ReportarScreen> {
                           const SizedBox(width: 8),
                           const Text(
                             'Enviar reporte de forma anónima',
-                            style: TextStyle(fontSize: 11, color: Colors.black87),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Colors.black87,
+                            ),
                           ),
                         ],
                       ),
@@ -276,7 +289,9 @@ class _ReportarScreenState extends State<ReportarScreen> {
       onTap: () {
         // Etapa 1: aún no se seleccionan archivos.
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Agregar fotos estará disponible pronto.')),
+          const SnackBar(
+            content: Text('Agregar fotos estará disponible pronto.'),
+          ),
         );
       },
       child: CustomPaint(
@@ -287,7 +302,11 @@ class _ReportarScreenState extends State<ReportarScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.photo_camera_outlined, size: 22, color: Color(0xFF333333)),
+              Icon(
+                Icons.photo_camera_outlined,
+                size: 22,
+                color: Color(0xFF333333),
+              ),
               SizedBox(height: 4),
               Text(
                 'Agregar fotos o video',
@@ -317,9 +336,9 @@ class _ReportarScreenState extends State<ReportarScreen> {
 
   InputDecoration _decoracion(String hint, {Widget? sufijo}) {
     OutlineInputBorder borde(Color c) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: c, width: 0.9),
-        );
+      borderRadius: BorderRadius.circular(8),
+      borderSide: BorderSide(color: c, width: 0.9),
+    );
 
     return InputDecoration(
       hintText: hint,
@@ -358,9 +377,7 @@ class _OpcionReporte extends StatelessWidget {
       child: Container(
         height: 74,
         decoration: BoxDecoration(
-          color: seleccionado
-              ? _ReportarScreenState.moradoFondo
-              : Colors.white,
+          color: seleccionado ? _ReportarScreenState.moradoFondo : Colors.white,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: seleccionado
@@ -376,7 +393,9 @@ class _OpcionReporte extends StatelessWidget {
               width: 30,
               height: 30,
               decoration: BoxDecoration(
-                color: seleccionado ? AppColors.primario : const Color(0xFFEDEDED),
+                color: seleccionado
+                    ? AppColors.primario
+                    : const Color(0xFFEDEDED),
                 shape: BoxShape.circle,
                 border: seleccionado
                     ? null
@@ -410,10 +429,9 @@ class _BordePunteado extends CustomPainter {
       ..style = PaintingStyle.stroke;
 
     final path = Path()
-      ..addRRect(RRect.fromRectAndRadius(
-        Offset.zero & size,
-        const Radius.circular(8),
-      ));
+      ..addRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(8)),
+      );
 
     for (final metrica in path.computeMetrics()) {
       double d = 0;
