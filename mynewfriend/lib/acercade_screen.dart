@@ -91,7 +91,9 @@ class BaseScreen extends StatelessWidget {
  
 /// Pantalla "Acerca de" (frame "datos empresa" del Figma).
 class AcercaDeScreen extends StatelessWidget {
-  const AcercaDeScreen({super.key});
+  final ValueChanged<int>? onTabChanged;
+ 
+  const AcercaDeScreen({super.key, this.onTabChanged});
  
   @override
   Widget build(BuildContext context) {
@@ -252,6 +254,26 @@ class AcercaDeScreen extends StatelessWidget {
           ),
         ],
       ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: 3,
+        onTap: onTabChanged,
+        type: BottomNavigationBarType.fixed,
+        backgroundColor: const Color(0xFFF8F8F8),
+        selectedItemColor: AppColors.primario,
+        unselectedItemColor: AppColors.deshabilitado,
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home_rounded),
+            label: 'Inicio',
+          ),
+          BottomNavigationBarItem(icon: Icon(Icons.pets), label: 'Solicitudes'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.report_rounded),
+            label: 'Reportar',
+          ),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Perfil'),
+        ],
+      ),
     );
   }
 }
@@ -324,4 +346,3 @@ class _Renglon extends StatelessWidget {
     );
   }
 }
-
