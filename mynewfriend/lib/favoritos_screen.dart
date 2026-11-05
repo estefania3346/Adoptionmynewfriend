@@ -1,9 +1,22 @@
 import 'package:flutter/material.dart';
 
+import 'pets_model.dart';
+import 'pets_details_screen.dart';
+
 /// Pantalla "Mis favoritos" - mynewFriend
-/// Diseño estático (Etapa 1). Los datos son de ejemplo.
-class FavoritosScreen extends StatelessWidget {
-  const FavoritosScreen({super.key});
+/// Recibe el mismo Set de favoritos del catálogo, así siempre está actualizada.
+class FavoritosScreen extends StatefulWidget {
+  /// Nombres de las mascotas marcadas como favoritas (viene de HomeScreen).
+  final Set<String> favoritos;
+
+  /// Función del catálogo para agregar/quitar un favorito.
+  final void Function(String nombre) onFavorito;
+
+  const FavoritosScreen({
+    super.key,
+    required this.favoritos,
+    required this.onFavorito,
+  });
 
   // Paleta del diseño
   static const Color headerColor = Color(0xFFD8D5EC); // lavanda
@@ -14,28 +27,54 @@ class FavoritosScreen extends StatelessWidget {
   static const Color textoSecundario = Color(0xFF757575);
 
   @override
+  State<FavoritosScreen> createState() => _FavoritosScreenState();
+}
+
+class _FavoritosScreenState extends State<FavoritosScreen> {
+  void _quitarFavorito(String nombre) {
+    widget.onFavorito(nombre); // actualiza el catálogo
+    setState(() {}); // actualiza esta pantalla
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final favoritos = [
-      {'nombre': 'Michi', 'detalle': 'Gato · 1 año · Pequeño'},
-      {'nombre': 'Canela', 'detalle': 'Perro · 2 años · Mediano'},
-    ];
+    // Solo las mascotas cuyo nombre está en el Set de favoritos.
+    final listaFavoritos = mascotasDemo
+        .where((m) => widget.favoritos.contains(m.nombre))
+        .toList();
 
     return Scaffold(
-      backgroundColor: fondo,
+      backgroundColor: FavoritosScreen.fondo,
       body: Column(
         children: [
           _encabezado(context),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              padding: const EdgeInsets.all(16),
               children: [
-                for (final f in favoritos)
+                for (final mascota in listaFavoritos)
                   _TarjetaFavorito(
-                    nombre: f['nombre']!,
-                    detalle: f['detalle']!,
+                    nombre: mascota.nombre,
+                    detalle:
+                        '${mascota.especie} · ${mascota.edad} · ${mascota.tamano}',
+                    rutaImagen: mascota.rutaImagen,
+                    onQuitar: () => _quitarFavorito(mascota.nombre),
+                    onHistoria: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => PetsDetailsScreen(
+                            mascota: mascota,
+                            esFavorito:
+                                widget.favoritos.contains(mascota.nombre),
+                            onFavorito: () => widget.onFavorito(mascota.nombre),
+                          ),
+                        ),
+                      );
+                      setState(() {}); // por si lo quitó desde el detalle
+                    },
                   ),
-                const SizedBox(height: 12),
-                _estadoVacio(),
+                if (listaFavoritos.isEmpty) _estadoVacio(context),
               ],
             ),
           ),
@@ -48,7 +87,7 @@ class FavoritosScreen extends StatelessWidget {
   // ---------- Encabezado lavanda ----------
   Widget _encabezado(BuildContext context) {
     return Container(
-      color: headerColor,
+      color: FavoritosScreen.headerColor,
       child: SafeArea(
         bottom: false,
         child: SizedBox(
@@ -89,11 +128,11 @@ class FavoritosScreen extends StatelessWidget {
   }
 
   // ---------- Tarjeta "Aún no tienes favoritos" ----------
-  Widget _estadoVacio() {
+  Widget _estadoVacio(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
       decoration: BoxDecoration(
-        color: turquesa,
+        color: FavoritosScreen.turquesa,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -102,7 +141,7 @@ class FavoritosScreen extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: const BoxDecoration(
-              color: rosa,
+              color: FavoritosScreen.rosa,
               shape: BoxShape.circle,
             ),
             child: const Icon(Icons.favorite_border,
@@ -121,13 +160,11 @@ class FavoritosScreen extends StatelessWidget {
           const Text(
             'Explora el catálogo y guarda a quienes quieras conocer.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 10, color: textoSecundario),
+            style: TextStyle(fontSize: 10, color: FavoritosScreen.textoSecundario),
           ),
           const SizedBox(height: 12),
           GestureDetector(
-            onTap: () {
-              // TODO: navegar al catálogo
-            },
+            onTap: () => Navigator.maybePop(context), // regresa al catálogo
             child: const Text(
               'Explora el catálogo →',
               style: TextStyle(
@@ -150,14 +187,14 @@ class FavoritosScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icono, color: gris, size: 24),
+            Icon(icono, color: FavoritosScreen.gris, size: 24),
             const SizedBox(height: 4),
             Text(
               texto,
               style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: gris,
+                color: FavoritosScreen.gris,
               ),
             ),
           ],
@@ -167,7 +204,7 @@ class FavoritosScreen extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: fondo,
+        color: FavoritosScreen.fondo,
         border: Border(top: BorderSide(color: Colors.grey.shade300)),
       ),
       child: SafeArea(
@@ -176,9 +213,9 @@ class FavoritosScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Row(
             children: [
-              item(Icons.home, 'Inicio'),
+              item(Icons.home_rounded, 'Inicio'),
               item(Icons.pets, 'Solicitudes'),
-              item(Icons.error, 'Reportar'),
+              item(Icons.report_rounded, 'Reportar'),
               item(Icons.person, 'Perfil'),
             ],
           ),
@@ -192,8 +229,27 @@ class FavoritosScreen extends StatelessWidget {
 class _TarjetaFavorito extends StatelessWidget {
   final String nombre;
   final String detalle;
+  final String rutaImagen;
+  final VoidCallback onQuitar;
+  final VoidCallback onHistoria;
 
-  const _TarjetaFavorito({required this.nombre, required this.detalle});
+  const _TarjetaFavorito({
+    required this.nombre,
+    required this.detalle,
+    required this.rutaImagen,
+    required this.onQuitar,
+    required this.onHistoria,
+  });
+
+  Widget _imagen() {
+    final placeholder = CustomPaint(painter: _PlaceholderPainter());
+    if (rutaImagen.isEmpty) return placeholder;
+    return rutaImagen.startsWith('http')
+        ? Image.network(rutaImagen,
+            fit: BoxFit.cover, errorBuilder: (_, __, ___) => placeholder)
+        : Image.asset(rutaImagen,
+            fit: BoxFit.cover, errorBuilder: (_, __, ___) => placeholder);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -208,28 +264,29 @@ class _TarjetaFavorito extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Row(
         children: [
-          // Imagen placeholder con corazón
+          // Foto con corazón (tocar el corazón lo quita de favoritos)
           SizedBox(
             width: 80,
             height: double.infinity,
             child: Stack(
               children: [
-                Positioned.fill(
-                  child: CustomPaint(painter: _PlaceholderPainter()),
-                ),
+                Positioned.fill(child: _imagen()),
                 Positioned(
                   top: 6,
                   left: 6,
-                  child: Container(
-                    width: 22,
-                    height: 22,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.grey.shade300),
+                  child: GestureDetector(
+                    onTap: onQuitar,
+                    child: Container(
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.grey.shade300),
+                      ),
+                      child: const Icon(Icons.favorite,
+                          size: 14, color: FavoritosScreen.rosa),
                     ),
-                    child: const Icon(Icons.favorite,
-                        size: 14, color: FavoritosScreen.rosa),
                   ),
                 ),
               ],
@@ -260,12 +317,15 @@ class _TarjetaFavorito extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  const Text(
-                    'Conoce su historia',
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.black87,
+                  GestureDetector(
+                    onTap: onHistoria,
+                    child: const Text(
+                      'Conoce su historia',
+                      style: TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black87,
+                      ),
                     ),
                   ),
                 ],
