@@ -96,8 +96,50 @@ class DestinationShell extends StatelessWidget {
   }
 }
  
+/// Datos de una solicitud enviada.
+class Solicitud {
+  final Pet mascota;
+  final String tipo; // 'Adopción' o 'Hogar temporal'
+  final String estado; // 'Pendiente', 'Aprobada' o 'Rechazada'
+  final DateTime fecha;
+ 
+  const Solicitud({
+    required this.mascota,
+    required this.tipo,
+    required this.estado,
+    required this.fecha,
+  });
+ 
+  /// Fecha como "28 oct 2026".
+  String get fechaTexto {
+    const meses = [
+      'ene', 'feb', 'mar', 'abr', 'may', 'jun',
+      'jul', 'ago', 'sep', 'oct', 'nov', 'dic',
+    ];
+    return '${fecha.day} ${meses[fecha.month - 1]} ${fecha.year}';
+  }
+}
+ 
+/// Lista de solicitudes compartida por toda la app (mientras esté abierta).
+/// El detalle de la mascota agrega aquí y "Mis solicitudes" la muestra.
+class SolicitudesGuardadas {
+  static final List<Solicitud> lista = [];
+ 
+  static void agregar(Pet mascota, String tipo) {
+    final yaExiste = lista.any(
+      (s) => s.mascota.nombre == mascota.nombre && s.tipo == tipo,
+    );
+    if (yaExiste) return;
+    lista.insert(
+      0,
+      Solicitud(mascota: mascota, tipo: tipo, estado: 'Pendiente', fecha: DateTime.now()),
+    );
+  }
+ 
+  static void quitar(Solicitud solicitud) => lista.remove(solicitud);
+}
+ 
 /// Pantalla "Mis solicitudes" (frame "solicitudes_enviadas" del Figma).
-/// Etapa 1: las solicitudes son de ejemplo (todavía no hay lado de la empresa).
 class SolicitudesScreen extends StatefulWidget {
   final ValueChanged<int> onTabChanged;
   final VoidCallback onFavoritos;
@@ -112,52 +154,20 @@ class SolicitudesScreen extends StatefulWidget {
   State<SolicitudesScreen> createState() => _SolicitudesScreenState();
 }
  
-/// Datos de una solicitud.
-class Solicitud {
-  final Pet mascota;
-  final String tipo; // 'Adopción' o 'Hogar temporal'
-  final String estado; // 'Pendiente', 'Aprobada' o 'Rechazada'
-  final String fecha;
- 
-  const Solicitud({
-    required this.mascota,
-    required this.tipo,
-    required this.estado,
-    required this.fecha,
-  });
-}
- 
 class _SolicitudesScreenState extends State<SolicitudesScreen> {
   String filtroSeleccionado = 'Todas';
  
-  // Busca una mascota de pets_model.dart por su nombre.
-  Pet _mascota(String nombre) => mascotasDemo.firstWhere((m) => m.nombre == nombre);
- 
-  late final List<Solicitud> solicitudes = [
-    Solicitud(
-      mascota: _mascota('Michi'),
-      tipo: 'Adopción',
-      estado: 'Pendiente',
-      fecha: '28 oct 2026',
-    ),
-    Solicitud(
-      mascota: _mascota('Canela'),
-      tipo: 'Hogar temporal',
-      estado: 'Aprobada',
-      fecha: '21 oct 2026',
-    ),
-    Solicitud(
-      mascota: _mascota('Balam'),
-      tipo: 'Adopción',
-      estado: 'Rechazada',
-      fecha: '12 oct 2026',
-    ),
-  ];
+  void quitar(Solicitud solicitud) {
+    setState(() => SolicitudesGuardadas.quitar(solicitud));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Solicitud de ${solicitud.mascota.nombre} eliminada')),
+    );
+  }
  
   @override
   Widget build(BuildContext context) {
     // where conserva solo las solicitudes del filtro elegido.
-    final filtradas = solicitudes.where((s) {
+    final filtradas = SolicitudesGuardadas.lista.where((s) {
       if (filtroSeleccionado == 'Pendientes') return s.estado == 'Pendiente';
       if (filtroSeleccionado == 'Aprobadas') return s.estado == 'Aprobada';
       return true;
@@ -209,11 +219,12 @@ class _SolicitudesScreenState extends State<SolicitudesScreen> {
           // Tarjetas de solicitudes
           if (filtradas.isEmpty)
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 30),
+              padding: EdgeInsets.symmetric(vertical: 40),
               child: Center(
                 child: Text(
-                  'No tienes solicitudes aquí.',
-                  style: TextStyle(color: AppColors.textosecundario),
+                  'Aún no tienes solicitudes.\nEntra a una mascota y toca "Quiero adoptarla".',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: AppColors.textosecundario),
                 ),
               ),
             )
@@ -221,45 +232,47 @@ class _SolicitudesScreenState extends State<SolicitudesScreen> {
             ...filtradas.map(
               (s) => Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: _SolicitudCard(solicitud: s),
+                child: _SolicitudCard(solicitud: s, onQuitar: () => quitar(s)),
               ),
             ),
  
           // Aviso
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: const Color(0x99B6EAE8), // Turquesa al 60 %
-              borderRadius: BorderRadius.circular(AppRadius.tarjeta),
-            ),
-            child: Row(
-              children: [
-                const CircleAvatar(
-                  radius: 16,
-                  backgroundColor: AppColors.primario,
-                  child: Icon(Icons.check, size: 16, color: Colors.white),
-                ),
-                const SizedBox(width: 10),
-                const Expanded(
-                  child: Text(
-                    'Te avisaremos cuando cambie el estado de tu solicitud.',
-                    style: TextStyle(fontSize: 9, color: Color(0xFF606060)),
+          if (SolicitudesGuardadas.lista.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0x99B6EAE8), // Turquesa al 60 %
+                borderRadius: BorderRadius.circular(AppRadius.tarjeta),
+              ),
+              child: const Row(
+                children: [
+                  CircleAvatar(
+                    radius: 16,
+                    backgroundColor: AppColors.primario,
+                    child: Icon(Icons.check, size: 16, color: Colors.white),
                   ),
-                ),
-              ],
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Te avisaremos cuando cambie el estado de tu solicitud.',
+                      style: TextStyle(fontSize: 9, color: Color(0xFF606060)),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );
   }
 }
  
-/// Tarjeta de una solicitud: foto, nombre, datos, estado y fecha.
+/// Tarjeta de una solicitud: foto, nombre, datos, estado, fecha y botón para quitarla.
 class _SolicitudCard extends StatelessWidget {
   final Solicitud solicitud;
+  final VoidCallback onQuitar;
  
-  const _SolicitudCard({required this.solicitud});
+  const _SolicitudCard({required this.solicitud, required this.onQuitar});
  
   @override
   Widget build(BuildContext context) {
@@ -306,7 +319,7 @@ class _SolicitudCard extends StatelessWidget {
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.only(left: 12),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -343,28 +356,38 @@ class _SolicitudCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        solicitud.tipo.toUpperCase(),
-                        style: const TextStyle(
-                          fontSize: 8,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF777777),
-                          letterSpacing: 0.6,
+                      Flexible(
+                        child: Text(
+                          solicitud.tipo.toUpperCase(),
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 8,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF777777),
+                            letterSpacing: 0.6,
+                          ),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Enviada el ${solicitud.fecha}',
+                    'Enviada el ${solicitud.fechaTexto}',
                     style: const TextStyle(fontSize: 8, color: Color(0xFF777777)),
                   ),
                 ],
               ),
             ),
           ),
+          // Botón para quitar la solicitud
+          IconButton(
+            tooltip: 'Quitar solicitud',
+            onPressed: onQuitar,
+            icon: const Icon(Icons.close, size: 18, color: Color(0xFF777777)),
+          ),
         ],
       ),
     );
   }
 }
+

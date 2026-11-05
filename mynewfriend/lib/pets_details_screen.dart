@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
  
 import 'core_theme.dart';
 import 'pets_model.dart';
+import 'solicitudes_screen.dart';
  
 /// Detalle de una mascota (frame "card_mascotas" del Figma).
 class PetsDetailsScreen extends StatefulWidget {
@@ -28,9 +29,107 @@ class _PetsDetailsScreenState extends State<PetsDetailsScreen> {
     widget.onFavorito?.call(); // Avisa al catálogo para que también se actualice
   }
  
-  void mostrarAviso(String texto) {
-    // TODO: cambiar por la pantalla card_mascotas_solicitud_enviada
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
+  /// Guarda la solicitud y muestra el aviso "¡Solicitud enviada!"
+  /// (frame "card_mascotas_solicitud_enviada" del Figma).
+  void enviarSolicitud(String tipo) {
+    SolicitudesGuardadas.agregar(widget.mascota, tipo);
+    final m = widget.mascota;
+    final texto = tipo == 'Adopción'
+        ? 'Recibimos tu solicitud para conocer a ${m.nombre}. Te avisaremos cuando sea revisada.'
+        : 'Recibimos tu solicitud para dar hogar temporal a ${m.nombre}. Te avisaremos cuando sea revisada.';
+ 
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 28, 22, 14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                decoration: const BoxDecoration(
+                  color: Color(0x334CAF50),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: const CircleAvatar(
+                  radius: 26,
+                  backgroundColor: AppColors.exito,
+                  child: Icon(Icons.check, color: Colors.white, size: 28),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                '¡Solicitud enviada!',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textoprincipal,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                texto,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 10, color: Color(0xFF606060)),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 44,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(dialogContext); // Cierra el aviso
+                    // Abre "Mis solicitudes"; la barra de abajo regresa al catálogo.
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => SolicitudesScreen(
+                          onTabChanged: (_) => Navigator.of(context)
+                              .popUntil((route) => route.isFirst),
+                          onFavoritos: () => Navigator.of(context)
+                              .popUntil((route) => route.isFirst),
+                        ),
+                      ),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.secundario,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: EdgeInsets.zero,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+                  ),
+                  child: const Text(
+                    'Ver mis solicitudes',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext); // Cierra el aviso
+                  Navigator.pop(context); // Regresa al catálogo
+                },
+                child: const Text(
+                  'Seguir viendo mascotas',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.secundario,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
  
   @override
@@ -175,7 +274,7 @@ class _PetsDetailsScreenState extends State<PetsDetailsScreen> {
                 width: double.infinity,
                 height: 48,
                 child: ElevatedButton(
-                  onPressed: () => mostrarAviso('Solicitud enviada para ${m.nombre}'),
+                  onPressed: () => enviarSolicitud('Adopción'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.secundario,
                     foregroundColor: Colors.white,
@@ -200,8 +299,7 @@ class _PetsDetailsScreenState extends State<PetsDetailsScreen> {
                 width: double.infinity,
                 height: 48,
                 child: OutlinedButton.icon(
-                  onPressed: () =>
-                      mostrarAviso('Solicitud de hogar temporal enviada para ${m.nombre}'),
+                  onPressed: () => enviarSolicitud('Hogar temporal'),
                   icon: const Icon(Icons.home_outlined, size: 18),
                   label: const Text(
                     'Quiero dar hogar temporal',
