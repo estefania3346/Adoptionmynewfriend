@@ -1,20 +1,49 @@
-import 'package:flutter/material.dart';
+Claude
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Perfil screen · DART
+import 'package:flutter/material.dart';
+ 
+import 'acerca_de_screen.dart';
 import 'auth_repository.dart';
 import 'auth_screen.dart';
 import 'core_theme.dart';
-
+ 
 /// Pantalla "Mi perfil" (frame "perfil" del Figma).
 class PerfilScreen extends StatelessWidget {
   final ValueChanged<int> onTabChanged;
   final VoidCallback onFavoritos;
-
+ 
   const PerfilScreen({
     super.key,
     required this.onTabChanged,
     required this.onFavoritos,
   });
-
+ 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -115,7 +144,7 @@ class PerfilScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-
+ 
           // Datos personales (por ahora de ejemplo)
           _Tarjeta(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
@@ -192,7 +221,7 @@ class PerfilScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-
+ 
           // Botón Modificar mis datos
           SizedBox(
             height: 42,
@@ -217,7 +246,7 @@ class PerfilScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-
+ 
           // Accesos
           _Tarjeta(
             child: Column(
@@ -231,7 +260,12 @@ class PerfilScreen extends StatelessWidget {
                   icono: Icons.info_outline,
                   texto: 'Acerca de',
                   onTap: () {
-                    // TODO: abrir pantalla "datos empresa" (Sobre la app)
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const AcercaDeScreen(),
+                      ),
+                    );
                   },
                 ),
                 const Divider(height: 1, color: Color(0xFFD1D1D1)),
@@ -279,14 +313,14 @@ class PerfilScreen extends StatelessWidget {
     );
   }
 }
-
+ 
 /// Recuadro blanco con borde gris.
 class _Tarjeta extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;
-
+ 
   const _Tarjeta({required this.child, this.padding = EdgeInsets.zero});
-
+ 
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -300,14 +334,14 @@ class _Tarjeta extends StatelessWidget {
     );
   }
 }
-
+ 
 /// Renglón de "Datos personales": título a la izquierda, valor a la derecha.
 class _Dato extends StatelessWidget {
   final String titulo;
   final String valor;
-
+ 
   const _Dato({required this.titulo, required this.valor});
-
+ 
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -337,7 +371,7 @@ class _Dato extends StatelessWidget {
     );
   }
 }
-
+ 
 /// Renglón de acceso (Mis favoritos, Acerca de, Cerrar sesión).
 class _Acceso extends StatelessWidget {
   final IconData icono;
@@ -345,7 +379,7 @@ class _Acceso extends StatelessWidget {
   final VoidCallback onTap;
   final Color color;
   final bool mostrarFlecha;
-
+ 
   const _Acceso({
     required this.icono,
     required this.texto,
@@ -353,13 +387,13 @@ class _Acceso extends StatelessWidget {
     this.color = AppColors.textoprincipal,
     this.mostrarFlecha = true,
   });
-
+ 
   @override
   Widget build(BuildContext context) {
     final colorIcono = color == AppColors.textoprincipal
         ? AppColors.secundario
         : color;
-
+ 
     return InkWell(
       onTap: onTap,
       child: SizedBox(
@@ -393,14 +427,14 @@ class _Acceso extends StatelessWidget {
     );
   }
 }
-
+ 
 /// Botón redondo pequeño (editar).
 class _BotonCircular extends StatelessWidget {
   final IconData icono;
   final VoidCallback onTap;
-
+ 
   const _BotonCircular({required this.icono, required this.onTap});
-
+ 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -418,3 +452,5 @@ class _BotonCircular extends StatelessWidget {
     );
   }
 }
+ 
+Claude terminó la respuesta
