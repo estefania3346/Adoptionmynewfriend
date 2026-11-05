@@ -30,7 +30,7 @@ class OnboardingScreen extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text(
-                    'ItiKaax',
+                    'mynewFriend',
                     style: TextStyle(
                       color: AppColors.primario,
                       fontSize: 14,
@@ -50,16 +50,17 @@ class OnboardingScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 16),
  
-              // Ilustración (imagen local). Si aún no existe, se ve un recuadro gris.
-              ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: AspectRatio(
-                  aspectRatio: 310 / 323,
+              // Ilustración (imagen local). Ocupa el espacio que sobre,
+              // así se hace más chica en pantallas pequeñas y no se desborda.
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
                   child: Image.asset(
-                    'Imagenes/logo.png',
-                    fit: BoxFit.cover,
+                    'Imagenes/onboarding.png',
+                    width: double.infinity,
+                    fit: BoxFit.contain, // Se ve la imagen completa, sin recortarla
                     errorBuilder: (context, error, stackTrace) => Container(
                       decoration: BoxDecoration(
                         color: AppColors.placeholderImagen,
@@ -72,7 +73,7 @@ class OnboardingScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 26),
+              const SizedBox(height: 22),
  
               // Textos
               const Text(
@@ -104,7 +105,7 @@ class OnboardingScreen extends StatelessWidget {
                 ),
               ),
  
-              const Spacer(),
+              const SizedBox(height: 28),
  
               // Botón principal
               SizedBox(
