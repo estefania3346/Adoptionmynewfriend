@@ -1,34 +1,25 @@
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:mynewfriend/core_theme.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:vivero/firebase_options.dart';
-
-import 'splash_screen.dart';
-import 'cart_provider.dart';
-
+import 'package:flutter/material.dart';
+import 'package:mynewfriend/core_theme.dart';
+import 'package:mynewfriend/firebase_options.dart';
+import 'package:mynewfriend/slash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-    await Firebase.initializeApp(
+  await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  runApp(
-    ChangeNotifierProvider(
-      create: (context) => CartProvider(),
-      child: const mynewfriendApp(),
-    ),
-  );
+
+  runApp(const MyApp());
 }
 
-
-class ViveroApp extends StatelessWidget {
-  const ViveroApp({super.key});
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Vivero+',
+      title: 'MyNewFriend',
       debugShowCheckedModeBanner: false,
       theme: buildmynewfriendTheme(),
       home: const SplashScreen(),
