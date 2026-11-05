@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "226212716159",
+    "project_id": "mynewfriend-69dc5",
+    "storage_bucket": "mynewfriend-69dc5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:226212716159:android:e12de498af1e324a0b694a",
+        "android_client_info": {
+          "package_name": "com.example.mynewfriend"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyClMbs8xXw5apFxc4grwlonNbg2Yn3dFLM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
