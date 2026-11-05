@@ -58,7 +58,7 @@ class OnboardingScreen extends StatelessWidget {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(18),
                   child: Image.asset(
-                    'Imagenes/onboarding.png',
+                    'Imagenes/logo.png',
                     width: double.infinity,
                     fit: BoxFit.contain, // Se ve la imagen completa, sin recortarla
                     errorBuilder: (context, error, stackTrace) => Container(
