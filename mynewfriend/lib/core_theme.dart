@@ -59,7 +59,7 @@ class AppRadius {
 }
  
 // Se deja el nombre original para que main.dart siga funcionando sin cambios.
-ThemeData buildmynewfriendTheme() {
+ThemeData buildViveroTheme() {
   return ThemeData(
     useMaterial3: true,
     scaffoldBackgroundColor: AppColors.fondo,
