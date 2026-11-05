@@ -1,33 +1,97 @@
 import 'package:flutter/material.dart';
 
-class SplashScreen extends StatelessWidget {
+import 'auth_repository.dart';
+import 'core_theme.dart'; // AppColors, AppSpacing (ajusta la ruta si está en otra carpeta)
+import 'home_screen.dart';
+import 'onboarding_screen.dart';
+
+class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> {
+  final AuthRepository _auth = AuthRepository();
+
+  @override
+  void initState() {
+    super.initState();
+    _decidirDestino();
+  }
+
+  Future<void> _decidirDestino() async {
+    final sesionFuture = _auth.cambiosDeSesion.first;
+    await Future.delayed(const Duration(seconds: 2));
+    final usuario = await sesionFuture;
+    if (!mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            usuario != null ? const HomeScreen() : const OnboardingScreen(),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
+      backgroundColor: AppColors.fondoLila,
+      body: SafeArea(
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.pets,
-              size: 96,
-              color: Color(0xFFE42C64),
-            ),
-            const SizedBox(height: 24),
-            const Text(
-              'MyNewFriend',
-              style: TextStyle(
-                fontSize: 32,
-                fontWeight: FontWeight.bold,
+            // Logo, nombre, lema e indicador de carga, centrados
+            Expanded(
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset(
+                      'Imagenes/logo.png',
+                      width: 149,
+                      fit: BoxFit.contain,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    const Text(
+                      'ItiKaax',
+                      style: TextStyle(
+                        fontSize: 44,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primario,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    const Text(
+                      'Adopta. Rescata. Ama.',
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: AppColors.textosecundario,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+                    const SizedBox(
+                      width: 25,
+                      height: 25,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 3,
+                        color: AppColors.primario,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 12),
-            Text(
-              'Adopta, Rescata, Ama',
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: Colors.grey[700],
+            // Pie de pantalla
+            const Padding(
+              padding: EdgeInsets.only(bottom: AppSpacing.lg),
+              child: Text(
+                'Pachuca, Hidalgo',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textosecundario,
+                ),
               ),
             ),
           ],
