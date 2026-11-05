@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
  
-import 'acerca_de_screen.dart';
+import 'acercade_screen.dart';
 import 'auth_repository.dart';
 import 'auth_screen.dart';
 import 'core_theme.dart';
