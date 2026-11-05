@@ -58,7 +58,7 @@ class OnboardingScreen extends StatelessWidget {
                 child: AspectRatio(
                   aspectRatio: 310 / 323,
                   child: Image.asset(
-                    'img/onboarding.png',
+                    'Imagenes/onboarding.png',
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) => Container(
                       decoration: BoxDecoration(
