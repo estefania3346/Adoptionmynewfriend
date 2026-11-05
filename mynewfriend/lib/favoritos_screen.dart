@@ -336,3 +336,21 @@ class _TarjetaFavorito extends StatelessWidget {
     );
   }
 }
+
+// ---------- Recuadro gris con X (placeholder de foto) ----------
+class _PlaceholderPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fondo = Paint()..color = const Color(0xFFD9D9D9);
+    canvas.drawRect(Offset.zero & size, fondo);
+
+    final linea = Paint()
+      ..color = const Color(0xFFA6A6A6)
+      ..strokeWidth = 1;
+    canvas.drawLine(Offset.zero, Offset(size.width, size.height), linea);
+    canvas.drawLine(Offset(size.width, 0), Offset(0, size.height), linea);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
