@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
  
 import 'core_theme.dart';
 import 'pets_model.dart';
+import 'perfil_screen.dart';
+import 'reportar_screen.dart';
 import 'solicitudes_screen.dart';
  
 /// Detalle de una mascota (frame "card_mascotas" del Figma).
@@ -28,6 +30,51 @@ class _PetsDetailsScreenState extends State<PetsDetailsScreen> {
     setState(() => esFavorito = !esFavorito);
     widget.onFavorito?.call(); // Avisa al catálogo para que también se actualice
   }
+ 
+  // Se guarda el Navigator para poder cambiar de pantalla aunque esta ya se haya cerrado.
+  late NavigatorState _navegador;
+ 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _navegador = Navigator.of(context);
+  }
+ 
+  /// Abre una pestaña de la barra de abajo (igual que en home_screen.dart).
+  void _abrirPestana(int index) {
+    switch (index) {
+      case 0: // Inicio
+        _navegador.popUntil((route) => route.isFirst);
+        break;
+      case 1:
+        _navegador.pushReplacement(MaterialPageRoute<void>(
+          builder: (_) => SolicitudesScreen(
+            onTabChanged: _abrirPestana,
+            onFavoritos: _irAlInicio,
+          ),
+        ));
+        break;
+      case 2:
+        _navegador.pushReplacement(MaterialPageRoute<void>(
+          builder: (_) => ReportarScreen(
+            onTabChanged: _abrirPestana,
+            onFavoritos: _irAlInicio,
+          ),
+        ));
+        break;
+      case 3:
+        _navegador.pushReplacement(MaterialPageRoute<void>(
+          builder: (_) => PerfilScreen(
+            onTabChanged: _abrirPestana,
+            onFavoritos: _irAlInicio,
+          ),
+        ));
+        break;
+    }
+  }
+ 
+  // Favoritos se abre desde el catálogo, así que regresa al inicio.
+  void _irAlInicio() => _navegador.popUntil((route) => route.isFirst);
  
   /// Guarda la solicitud y muestra el aviso "¡Solicitud enviada!"
   /// (frame "card_mascotas_solicitud_enviada" del Figma).
@@ -84,18 +131,7 @@ class _PetsDetailsScreenState extends State<PetsDetailsScreen> {
                 child: ElevatedButton(
                   onPressed: () {
                     Navigator.pop(dialogContext); // Cierra el aviso
-                    // Abre "Mis solicitudes"; la barra de abajo regresa al catálogo.
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => SolicitudesScreen(
-                          onTabChanged: (_) => Navigator.of(context)
-                              .popUntil((route) => route.isFirst),
-                          onFavoritos: () => Navigator.of(context)
-                              .popUntil((route) => route.isFirst),
-                        ),
-                      ),
-                    );
+                    _abrirPestana(1); // Abre "Mis solicitudes"
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.secundario,
