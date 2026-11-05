@@ -25,7 +25,7 @@ class SplashScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'Adopta una nueva amistad',
+              'Adopta, Rescata, Ama',
               style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                 color: Colors.grey[700],
               ),
