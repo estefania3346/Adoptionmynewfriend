@@ -1,87 +1,336 @@
 import 'package:flutter/material.dart';
 
-import 'core_theme.dart';
+import 'pets_model.dart';
+import 'pets_details_screen.dart';
 
-/// Estructura base de las pantallas: header + contenido + barra inferior.
-class BaseScreen extends StatelessWidget {
-  final Widget body;
-  final int tabActual;
-  final ValueChanged<int>? onTabChanged;
-  final VoidCallback? onFavoritos;
-  final bool mostrarFavoritos;
+/// Pantalla "Mis favoritos" - mynewFriend
+/// Recibe el mismo Set de favoritos del catálogo, así siempre está actualizada.
+class FavoritosScreen extends StatefulWidget {
+  /// Nombres de las mascotas marcadas como favoritas (viene de HomeScreen).
+  final Set<String> favoritos;
 
-  const BaseScreen({
+  /// Función del catálogo para agregar/quitar un favorito.
+  final void Function(String nombre) onFavorito;
+
+  const FavoritosScreen({
     super.key,
-    required this.body,
-    this.tabActual = 0,
-    this.onTabChanged,
-    this.onFavoritos,
-    this.mostrarFavoritos = true,
+    required this.favoritos,
+    required this.onFavorito,
   });
+
+  // Paleta del diseño
+  static const Color headerColor = Color(0xFFD8D5EC); // lavanda
+  static const Color fondo = Color(0xFFF7F7F7);
+  static const Color rosa = Color(0xFFE8336D);
+  static const Color turquesa = Color(0xFFB8E8E6);
+  static const Color gris = Color(0xFFBDBDBD);
+  static const Color textoSecundario = Color(0xFF757575);
+
+  @override
+  State<FavoritosScreen> createState() => _FavoritosScreenState();
+}
+
+class _FavoritosScreenState extends State<FavoritosScreen> {
+  void _quitarFavorito(String nombre) {
+    widget.onFavorito(nombre); // actualiza el catálogo
+    setState(() {}); // actualiza esta pantalla
+  }
 
   @override
   Widget build(BuildContext context) {
+    // Solo las mascotas cuyo nombre está en el Set de favoritos.
+    final listaFavoritos = mascotasDemo
+        .where((m) => widget.favoritos.contains(m.nombre))
+        .toList();
+
     return Scaffold(
-      backgroundColor: AppColors.fondo,
-      appBar: AppBar(
-        backgroundColor: AppColors.header,
-        elevation: 0,
-        automaticallyImplyLeading: false,
-        titleSpacing: 20,
-        title: const Row(
-          children: [
-            Icon(Icons.pets, color: AppColors.secundario, size: 22),
-            SizedBox(width: 8),
-            Text(
-              'fav',
+      backgroundColor: FavoritosScreen.fondo,
+      body: Column(
+        children: [
+          _encabezado(context),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                for (final mascota in listaFavoritos)
+                  _TarjetaFavorito(
+                    nombre: mascota.nombre,
+                    detalle:
+                        '${mascota.especie} · ${mascota.edad} · ${mascota.tamano}',
+                    rutaImagen: mascota.rutaImagen,
+                    onQuitar: () => _quitarFavorito(mascota.nombre),
+                    onHistoria: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => PetsDetailsScreen(
+                            mascota: mascota,
+                            esFavorito:
+                                widget.favoritos.contains(mascota.nombre),
+                            onFavorito: () => widget.onFavorito(mascota.nombre),
+                          ),
+                        ),
+                      );
+                      setState(() {}); // por si lo quitó desde el detalle
+                    },
+                  ),
+                if (listaFavoritos.isEmpty) _estadoVacio(context),
+              ],
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: _barraInferior(),
+    );
+  }
+
+  // ---------- Encabezado lavanda ----------
+  Widget _encabezado(BuildContext context) {
+    return Container(
+      color: FavoritosScreen.headerColor,
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          height: 60,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              const Text(
+                'Mis favoritos',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.black,
+                ),
+              ),
+              Positioned(
+                left: 16,
+                child: GestureDetector(
+                  onTap: () => Navigator.maybePop(context),
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.grey.shade300),
+                    ),
+                    child: const Icon(Icons.chevron_left,
+                        size: 22, color: Colors.black),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ---------- Tarjeta "Aún no tienes favoritos" ----------
+  Widget _estadoVacio(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
+      decoration: BoxDecoration(
+        color: FavoritosScreen.turquesa,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: const BoxDecoration(
+              color: FavoritosScreen.rosa,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.favorite_border,
+                color: Colors.white, size: 24),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Aún no tienes favoritos',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: Colors.black,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Explora el catálogo y guarda a quienes quieras conocer.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 10, color: FavoritosScreen.textoSecundario),
+          ),
+          const SizedBox(height: 12),
+          GestureDetector(
+            onTap: () => Navigator.maybePop(context), // regresa al catálogo
+            child: const Text(
+              'Explora el catálogo →',
               style: TextStyle(
-                color: AppColors.primario,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                letterSpacing: -0.4,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF1A0DAB),
+                decoration: TextDecoration.underline,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------- Barra inferior ----------
+  Widget _barraInferior() {
+    Widget item(IconData icono, String texto) {
+      return Expanded(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icono, color: FavoritosScreen.gris, size: 24),
+            const SizedBox(height: 4),
+            Text(
+              texto,
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: FavoritosScreen.gris,
               ),
             ),
           ],
         ),
-        actions: [
-          if (mostrarFavoritos)
-            Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: GestureDetector(
-                onTap: onFavoritos,
-                child: Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF6F6F6),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xFF9D9D9D), width: 0.8),
-                  ),
-                  child: const Icon(
-                    Icons.favorite_border,
-                    size: 20,
-                    color: Color(0xFF262626),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: FavoritosScreen.fondo,
+        border: Border(top: BorderSide(color: Colors.grey.shade300)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            children: [
+              item(Icons.home_rounded, 'Inicio'),
+              item(Icons.pets, 'Solicitudes'),
+              item(Icons.report_rounded, 'Reportar'),
+              item(Icons.person, 'Perfil'),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------- Tarjeta de un favorito ----------
+class _TarjetaFavorito extends StatelessWidget {
+  final String nombre;
+  final String detalle;
+  final String rutaImagen;
+  final VoidCallback onQuitar;
+  final VoidCallback onHistoria;
+
+  const _TarjetaFavorito({
+    required this.nombre,
+    required this.detalle,
+    required this.rutaImagen,
+    required this.onQuitar,
+    required this.onHistoria,
+  });
+
+  Widget _imagen() {
+    // Misma imagen que usa la tarjeta del catálogo (mascota.rutaImagen)
+    return Image.asset(
+      rutaImagen,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => Container(color: Colors.grey.shade300),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 86,
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade300),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Row(
+        children: [
+          // Foto con corazón (tocar el corazón lo quita de favoritos)
+          SizedBox(
+            width: 80,
+            height: double.infinity,
+            child: Stack(
+              children: [
+                Positioned.fill(child: _imagen()),
+                Positioned(
+                  top: 6,
+                  left: 6,
+                  child: GestureDetector(
+                    onTap: onQuitar,
+                    child: Container(
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.grey.shade300),
+                      ),
+                      child: const Icon(Icons.favorite,
+                          size: 14, color: FavoritosScreen.rosa),
+                    ),
                   ),
                 ),
+              ],
+            ),
+          ),
+          // Textos
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    nombre,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.black,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    detalle,
+                    style: const TextStyle(
+                      fontSize: 9,
+                      color: FavoritosScreen.textoSecundario,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  GestureDetector(
+                    onTap: onHistoria,
+                    child: const Text(
+                      'Conoce su historia',
+                      style: TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-        ],
-      ),
-      body: body,
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: tabActual,
-        onTap: onTabChanged,
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: const Color(0xFFF8F8F8),
-        selectedItemColor: AppColors.primario,
-        unselectedItemColor: AppColors.deshabilitado,
-        selectedLabelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-        unselectedLabelStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: 'Inicio'),
-          BottomNavigationBarItem(icon: Icon(Icons.pets), label: 'Solicitudes'),
-          BottomNavigationBarItem(icon: Icon(Icons.report_rounded), label: 'Reportar'),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Perfil'),
+          ),
         ],
       ),
     );
