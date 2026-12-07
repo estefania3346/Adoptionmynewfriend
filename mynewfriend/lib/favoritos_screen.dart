@@ -199,53 +199,6 @@ class _FavoritosScreenState extends State<FavoritosScreen> {
       ),
     );
   }
-
-  // ---------- Barra inferior ----------
-  Widget _barraInferior() {
-    Widget item(IconData icono, String texto, int index) {
-      return Expanded(
-        child: InkWell(
-          onTap: () => widget.onTabChanged(index),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icono, color: FavoritosScreen.gris, size: 24),
-              const SizedBox(height: 4),
-              Text(
-                texto,
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: FavoritosScreen.gris,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      decoration: BoxDecoration(
-        color: FavoritosScreen.fondo,
-        border: Border(top: BorderSide(color: Colors.grey.shade300)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(
-            children: [
-              item(Icons.home_rounded, 'Inicio', 0),
-              item(Icons.pets, 'Solicitudes', 1),
-              item(Icons.report_rounded, 'Reportar', 2),
-              item(Icons.person, 'Perfil', 3),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 // ---------- Tarjeta de un favorito ----------
