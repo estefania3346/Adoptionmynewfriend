@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 
+import 'barra_navegacion.dart';
+import 'admin_repository.dart';
 import 'core_theme.dart';
+import 'donativos_lista.dart';
+import 'donativos_repository.dart';
 
 /// Pantalla "Donar a mynewFriend".
 /// Cambia según el tipo de donación: Material / Depósito / En persona.
-/// Etapa 1: solo es visual, no guarda nada en base de datos.
+/// Guarda cada donativo en Firestore (colección `donativos`).
+/// El admin ve aquí la lista de todos los donativos recibidos.
 class DonarScreen extends StatefulWidget {
   final int tabActual;
   final ValueChanged<int>? onTabChanged;
@@ -12,7 +17,7 @@ class DonarScreen extends StatefulWidget {
 
   const DonarScreen({
     super.key,
-    this.tabActual = 3, // Perfil
+    this.tabActual = Pestana.donar,
     this.onTabChanged,
     required this.onFavoritos,
   });
@@ -53,6 +58,67 @@ class _DonarScreenState extends State<DonarScreen> {
 
   static const String clabe = '0000 0000 0000 0000 00';
 
+  final DonativosRepository _repo = DonativosRepository();
+  bool guardando = false;
+  bool? _esAdmin; // null mientras se revisa
+
+  @override
+  void initState() {
+    super.initState();
+    AdminRepository()
+        .esAdmin()
+        .then((v) {
+          if (mounted) setState(() => _esAdmin = v);
+        })
+        .catchError((Object e) {
+          debugPrint('Error al revisar admin: $e');
+          if (mounted) setState(() => _esAdmin = false);
+        });
+  }
+
+  /// Valida y guarda el donativo según el tipo elegido.
+  Future<void> _registrar() async {
+    final monto =
+        double.tryParse(_montoCtrl.text.replaceAll(',', '').trim()) ?? 0;
+
+    if (tipoDonacion == 0 && materialSeleccionado.isEmpty) {
+      _confirmar('Elige al menos un material.');
+      return;
+    }
+    if (tipoDonacion != 0 && monto <= 0) {
+      _confirmar('Escribe un monto mayor a 0.');
+      return;
+    }
+    if (tipoDonacion == 2 && fechaVisita == null) {
+      _confirmar('Elige la fecha de tu visita.');
+      return;
+    }
+
+    setState(() => guardando = true);
+    try {
+      await _repo.registrar(
+        tipo: const ['material', 'monetario', 'en_persona'][tipoDonacion],
+        materiales: materialSeleccionado.toList(),
+        cantidadAproximada: _cantidadCtrl.text.trim(),
+        notas: _notasCtrl.text.trim(),
+        monto: monto,
+        fechaVisita: tipoDonacion == 2 ? fechaVisita : null,
+      );
+      if (!mounted) return;
+      setState(() {
+        _cantidadCtrl.clear();
+        _notasCtrl.clear();
+        fechaVisita = null;
+      });
+      _confirmar('¡Gracias! Tu donativo quedó registrado.');
+    } catch (e) {
+      debugPrint('Error al registrar donativo: $e');
+      if (mounted) _confirmar('No se pudo registrar. Revisa tu conexión.');
+    } finally {
+      if (mounted) setState(() => guardando = false);
+    }
+  }
+
   @override
   void dispose() {
     _cantidadCtrl.dispose();
@@ -73,78 +139,68 @@ class _DonarScreenState extends State<DonarScreen> {
       body: Column(
         children: [
           _encabezado(),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Elige cómo quieres ayudar a los animales rescatados.',
-                    style: TextStyle(fontSize: 10, color: textoGris),
-                  ),
-                  const SizedBox(height: 12),
-                  _etiqueta('Tipo de donación'),
-                  _OpcionDonacion(
-                    titulo: 'Material',
-                    subtitulo: 'Croquetas, mantas, medicinas y más',
-                    icono: Icons.inventory_2_outlined,
-                    seleccionado: tipoDonacion == 0,
-                    onTap: () => setState(() => tipoDonacion = 0),
-                  ),
-                  _OpcionDonacion(
-                    titulo: 'Monetario · depósito',
-                    subtitulo: 'Transferencia o depósito bancario',
-                    icono: Icons.account_balance,
-                    seleccionado: tipoDonacion == 1,
-                    onTap: () => setState(() => tipoDonacion = 1),
-                  ),
-                  _OpcionDonacion(
-                    titulo: 'Monetario · en persona',
-                    subtitulo: 'Entrega tu donativo en el refugio',
-                    icono: Icons.payments_outlined,
-                    seleccionado: tipoDonacion == 2,
-                    onTap: () => setState(() => tipoDonacion = 2),
-                  ),
-                  const SizedBox(height: 4),
-                  // La parte de abajo cambia según la opción elegida
-                  if (tipoDonacion == 0) _seccionMaterial(),
-                  if (tipoDonacion == 1) _seccionDeposito(),
-                  if (tipoDonacion == 2) _seccionEnPersona(),
-                ],
+          // Admin: lista de todos los donativos.
+          if (_esAdmin == true)
+            const Expanded(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(20, 14, 20, 24),
+                child: DonativosLista(esAdmin: true),
+              ),
+            )
+          else if (_esAdmin == null)
+            const Expanded(child: Center(child: CircularProgressIndicator()))
+          else
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Elige cómo quieres ayudar a los animales rescatados.',
+                      style: TextStyle(fontSize: 10, color: textoGris),
+                    ),
+                    const SizedBox(height: 12),
+                    _etiqueta('Tipo de donación'),
+                    _OpcionDonacion(
+                      titulo: 'Material',
+                      subtitulo: 'Croquetas, mantas, medicinas y más',
+                      icono: Icons.inventory_2_outlined,
+                      seleccionado: tipoDonacion == 0,
+                      onTap: () => setState(() => tipoDonacion = 0),
+                    ),
+                    _OpcionDonacion(
+                      titulo: 'Monetario · depósito',
+                      subtitulo: 'Transferencia o depósito bancario',
+                      icono: Icons.account_balance,
+                      seleccionado: tipoDonacion == 1,
+                      onTap: () => setState(() => tipoDonacion = 1),
+                    ),
+                    _OpcionDonacion(
+                      titulo: 'Monetario · en persona',
+                      subtitulo: 'Entrega tu donativo en el refugio',
+                      icono: Icons.payments_outlined,
+                      seleccionado: tipoDonacion == 2,
+                      onTap: () => setState(() => tipoDonacion = 2),
+                    ),
+                    const SizedBox(height: 4),
+                    // La parte de abajo cambia según la opción elegida
+                    if (tipoDonacion == 0) _seccionMaterial(),
+                    if (tipoDonacion == 1) _seccionDeposito(),
+                    if (tipoDonacion == 2) _seccionEnPersona(),
+                    const SizedBox(height: 26),
+                    _etiqueta('Mis donativos'),
+                    const DonativosLista(esAdmin: false),
+                  ],
+                ),
               ),
             ),
-          ),
         ],
       ),
       // Barra inferior (igual que en BaseScreen)
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: widget.tabActual,
+      bottomNavigationBar: BarraNavegacion(
+        actual: widget.tabActual,
         onTap: widget.onTabChanged,
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: const Color(0xFFF8F8F8),
-        selectedItemColor: AppColors.primario,
-        unselectedItemColor: AppColors.deshabilitado,
-        selectedLabelStyle: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-        ),
-        unselectedLabelStyle: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-        ),
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_rounded),
-            label: 'Inicio',
-          ),
-          BottomNavigationBarItem(icon: Icon(Icons.pets), label: 'Solicitudes'),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.report_rounded),
-            label: 'Reportar',
-          ),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Perfil'),
-        ],
       ),
     );
   }
@@ -280,10 +336,7 @@ class _DonarScreenState extends State<DonarScreen> {
           decoration: _decoracion('Ej. Puedo llevarlo el sábado por la mañana'),
         ),
         const SizedBox(height: 14),
-        _botonPrincipal(
-          'Registrar donación',
-          () => _confirmar('Donación material registrada.'),
-        ),
+        _botonPrincipal('Registrar donación', _registrar),
       ],
     );
   }
@@ -408,10 +461,7 @@ class _DonarScreenState extends State<DonarScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        _botonPrincipal(
-          'Confirmar donación',
-          () => _confirmar('Donación por depósito registrada.'),
-        ),
+        _botonPrincipal('Confirmar donación', _registrar),
       ],
     );
   }
@@ -514,10 +564,7 @@ class _DonarScreenState extends State<DonarScreen> {
           style: TextStyle(fontSize: 8, color: textoGris),
         ),
         const SizedBox(height: 12),
-        _botonPrincipal(
-          'Confirmar donación',
-          () => _confirmar('Donación en persona registrada.'),
-        ),
+        _botonPrincipal('Confirmar donación', _registrar),
       ],
     );
   }
@@ -570,10 +617,10 @@ class _DonarScreenState extends State<DonarScreen> {
       width: double.infinity,
       height: 50,
       child: ElevatedButton.icon(
-        onPressed: onPressed,
+        onPressed: guardando ? null : onPressed, // evita registrar dos veces
         icon: const Icon(Icons.favorite_border, size: 20),
         label: Text(
-          texto,
+          guardando ? 'Guardando...' : texto,
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
         ),
         style: ElevatedButton.styleFrom(

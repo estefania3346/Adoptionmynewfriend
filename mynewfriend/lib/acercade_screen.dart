@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'barra_navegacion.dart';
 import 'core_theme.dart';
 import 'donar_screen.dart' show DonarScreen;
 
@@ -73,33 +74,9 @@ class BaseScreen extends StatelessWidget {
         ],
       ),
       body: body,
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: tabActual,
+      bottomNavigationBar: BarraNavegacion(
+        actual: tabActual,
         onTap: onTabChanged,
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: const Color(0xFFF8F8F8),
-        selectedItemColor: AppColors.primario,
-        unselectedItemColor: AppColors.deshabilitado,
-        selectedLabelStyle: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-        ),
-        unselectedLabelStyle: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-        ),
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_rounded),
-            label: 'Inicio',
-          ),
-          BottomNavigationBarItem(icon: Icon(Icons.pets), label: 'Solicitudes'),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.report_rounded),
-            label: 'Reportar',
-          ),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Perfil'),
-        ],
       ),
     );
   }
@@ -308,25 +285,9 @@ class AcercaDeScreen extends StatelessWidget {
           ),
         ],
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: 3,
+      bottomNavigationBar: BarraNavegacion(
+        actual: Pestana.perfil,
         onTap: onTabChanged,
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: const Color(0xFFF8F8F8),
-        selectedItemColor: AppColors.primario,
-        unselectedItemColor: AppColors.deshabilitado,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_rounded),
-            label: 'Inicio',
-          ),
-          BottomNavigationBarItem(icon: Icon(Icons.pets), label: 'Solicitudes'),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.report_rounded),
-            label: 'Reportar',
-          ),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Perfil'),
-        ],
       ),
     );
   }

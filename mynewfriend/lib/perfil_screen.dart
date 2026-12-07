@@ -1,10 +1,15 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+import 'barra_navegacion.dart';
 import 'acercade_screen.dart';
 import 'auth_repository.dart';
 import 'auth_screen.dart';
 import 'core_theme.dart';
 import 'modificardatos_screen.dart';
+import 'perfil_repository.dart';
 
 /// Pantalla "Mi perfil" (frame "perfil" del Figma).
 class PerfilScreen extends StatefulWidget {
@@ -22,20 +27,56 @@ class PerfilScreen extends StatefulWidget {
 }
 
 class _PerfilScreenState extends State<PerfilScreen> {
-  final Map<String, String> _datos = {
-    'nombre': 'Ana Pérez Hernández',
-    'telefono': '771 123 4567',
-    'ubicacion': 'Centro, Pachuca',
-    'vivienda': 'Casa con patio',
-    'mascotas': 'Sí, 1 perro',
-    'hogarTemporal': 'Disponible',
-  };
+  // Perfil guardado en Firestore (usuarios/{uid}); se actualiza en vivo.
+  PerfilUsuario _perfil = const PerfilUsuario();
+  StreamSubscription<PerfilUsuario>? _perfilSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _perfilSub = PerfilRepository().miPerfil().listen((perfil) {
+      if (mounted) setState(() => _perfil = perfil);
+    }, onError: (Object e) => debugPrint('Error al leer perfil: $e'));
+  }
+
+  @override
+  void dispose() {
+    _perfilSub?.cancel();
+    super.dispose();
+  }
+
+  /// Texto para mostrar, o "Sin capturar" si está vacío.
+  String _texto(String valor) => valor.isEmpty ? 'Sin capturar' : valor;
+
+  String get _telefonoTexto {
+    final t = _perfil.telefono;
+    // 7711234567 -> 771 123 4567
+    if (t.length == 10) {
+      return '${t.substring(0, 3)} ${t.substring(3, 6)} ${t.substring(6)}';
+    }
+    return _texto(t);
+  }
+
+  String get _mascotasTexto {
+    final tiene = _perfil.tieneMascotas;
+    if (tiene == null) return 'Sin capturar';
+    if (!tiene) return 'No';
+    return _perfil.mascotasActuales.isEmpty
+        ? 'Sí'
+        : 'Sí, ${_perfil.mascotasActuales}';
+  }
+
+  String get _hogarTemporalTexto {
+    final h = _perfil.hogarTemporal;
+    if (h == null) return 'Sin capturar';
+    return h ? 'Disponible' : 'No disponible';
+  }
 
   void _editarDatos() {
     Navigator.of(context, rootNavigator: true).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => ModificarDatosScreen(
-          datosIniciales: Map<String, String>.of(_datos),
+          perfilInicial: _perfil,
           onTabChanged: widget.onTabChanged,
           onFavoritos: widget.onFavoritos,
         ),
@@ -144,7 +185,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
           ),
           const SizedBox(height: 12),
 
-          // Datos personales (por ahora de ejemplo)
+          // Datos personales (guardados en Firestore)
           _Tarjeta(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
             child: Column(
@@ -163,17 +204,17 @@ class _PerfilScreenState extends State<PerfilScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                _Dato(titulo: 'Nombre completo', valor: _datos['nombre']!),
-                _Dato(titulo: 'Teléfono', valor: _datos['telefono']!),
+                _Dato(titulo: 'Nombre completo', valor: _texto(_perfil.nombre)),
+                _Dato(titulo: 'Teléfono', valor: _telefonoTexto),
                 _Dato(
                   titulo: 'Colonia o municipio',
-                  valor: _datos['ubicacion']!,
+                  valor: _texto(_perfil.coloniaMunicipio),
                 ),
-                _Dato(titulo: 'Tipo de vivienda', valor: _datos['vivienda']!),
                 _Dato(
-                  titulo: '¿Tienes otras mascotas?',
-                  valor: _datos['mascotas']!,
+                  titulo: 'Tipo de vivienda',
+                  valor: _texto(_perfil.tipoVivienda),
                 ),
+                _Dato(titulo: '¿Tienes otras mascotas?', valor: _mascotasTexto),
                 const Divider(height: 1, color: Color(0xFFD1D1D1)),
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 9),
@@ -194,7 +235,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
                           borderRadius: BorderRadius.circular(AppRadius.chip),
                         ),
                         child: Text(
-                          _datos['hogarTemporal']!,
+                          _hogarTemporalTexto,
                           style: const TextStyle(
                             fontSize: 9,
                             fontWeight: FontWeight.bold,
@@ -265,8 +306,9 @@ class _PerfilScreenState extends State<PerfilScreen> {
                   texto: 'Cerrar sesión',
                   color: AppColors.error,
                   mostrarFlecha: false,
-                  onTap: () {
-                    // TODO: llamar aquí al método de AuthRepository que cierra sesión
+                  onTap: () async {
+                    await FirebaseAuth.instance.signOut();
+                    if (!context.mounted) return;
                     Navigator.pushAndRemoveUntil(
                       context,
                       MaterialPageRoute(
@@ -281,25 +323,9 @@ class _PerfilScreenState extends State<PerfilScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: 3,
+      bottomNavigationBar: BarraNavegacion(
+        actual: Pestana.perfil,
         onTap: widget.onTabChanged,
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: const Color(0xFFF8F8F8),
-        selectedItemColor: AppColors.primario,
-        unselectedItemColor: AppColors.deshabilitado,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_rounded),
-            label: 'Inicio',
-          ),
-          BottomNavigationBarItem(icon: Icon(Icons.pets), label: 'Solicitudes'),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.report_rounded),
-            label: 'Reportar',
-          ),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Perfil'),
-        ],
       ),
     );
   }

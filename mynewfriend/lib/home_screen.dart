@@ -1,13 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import 'admin_repository.dart';
+import 'barra_navegacion.dart';
 import 'core_theme.dart';
 import 'pets_model.dart';
 import 'pets_card.dart';
+import 'pet_form_screen.dart';
 import 'pets_details_screen.dart';
+import 'donar_screen.dart';
 import 'favoritos_screen.dart';
 import 'perfil_screen.dart';
 import 'reportar_screen.dart';
 import 'solicitudes_screen.dart';
+import 'pets_repository.dart';
+import 'favoritos_repository.dart';
 
 /// Catálogo de mascotas (frame "Mainmenu/catalogo" del Figma).
 class HomeScreen extends StatefulWidget {
@@ -25,19 +33,117 @@ class _HomeScreenState extends State<HomeScreen> {
   String sexoSeleccionado = 'Todos';
   String edadSeleccionada = 'Todas'; // Todas / Cachorro / Adulto
 
-  // Nombres de las mascotas marcadas como favoritas.
-  final Set<String> favoritos = {'Michi'};
+  // Ids de las mascotas favoritas del usuario (se guardan en Firestore).
+  // Siempre es el mismo Set: se vacía y se vuelve a llenar, así
+  // FavoritosScreen ve los cambios.
+  final Set<String> favoritos = {};
+  final FavoritosRepository _favoritosRepository = FavoritosRepository();
+  StreamSubscription<Set<String>>? _favoritosSub;
 
   int tabActual = 0;
 
-  void cambiarFavorito(String nombre) {
+  // Mascotas cargadas desde Firestore.
+  final PetRepository _petRepository = PetRepository();
+  List<Pet> _mascotas = [];
+  bool cargando = true;
+  String? error;
+
+  // Si la cuenta es admin se muestra el botón "+" para agregar mascotas.
+  bool esAdmin = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _cargarMascotas();
+    _escucharFavoritos();
+    AdminRepository()
+        .esAdmin()
+        .then((v) {
+          if (mounted) setState(() => esAdmin = v);
+        })
+        .catchError((Object e) {
+          debugPrint('Error al revisar admin: $e');
+        });
+  }
+
+  /// Abre el formulario para una mascota nueva (solo admin).
+  Future<void> _agregarMascota() async {
+    final guardo = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const PetFormScreen()),
+    );
+    if (guardo == true) _cargarMascotas();
+  }
+
+  @override
+  void dispose() {
+    _favoritosSub?.cancel();
+    super.dispose();
+  }
+
+  /// Lee los favoritos de Firestore y se actualiza en vivo.
+  void _escucharFavoritos() {
+    _favoritosSub = _favoritosRepository.misFavoritos().listen((ids) {
+      if (!mounted) return;
+      setState(() {
+        favoritos
+          ..clear()
+          ..addAll(ids);
+      });
+    }, onError: (Object e) => debugPrint('Error al leer favoritos: $e'));
+  }
+
+  Future<void> _cargarMascotas() async {
     setState(() {
-      if (favoritos.contains(nombre)) {
-        favoritos.remove(nombre);
+      cargando = true;
+      error = null;
+    });
+    try {
+      final mascotas = await _petRepository.obtenerMascotas();
+      if (!mounted) return;
+      setState(() => _mascotas = mascotas);
+    } catch (e) {
+      debugPrint('Error al cargar mascotas: $e');
+      if (!mounted) return;
+      setState(() => error = 'No se pudieron cargar las mascotas');
+    } finally {
+      if (mounted) setState(() => cargando = false);
+    }
+  }
+
+  /// Agrega o quita una mascota (por su id) de favoritos.
+  /// Cambia el corazón al instante y luego guarda en Firestore;
+  /// si falla, lo regresa como estaba y avisa.
+  Future<void> cambiarFavorito(String petId) async {
+    final eraFavorito = favoritos.contains(petId);
+    setState(() {
+      if (eraFavorito) {
+        favoritos.remove(petId);
       } else {
-        favoritos.add(nombre);
+        favoritos.add(petId);
       }
     });
+
+    try {
+      if (eraFavorito) {
+        await _favoritosRepository.quitar(petId);
+      } else {
+        await _favoritosRepository.agregar(petId);
+      }
+    } catch (e) {
+      debugPrint('Error al guardar favorito: $e');
+      if (!mounted) return;
+      setState(() {
+        if (eraFavorito) {
+          favoritos.add(petId);
+        } else {
+          favoritos.remove(petId);
+        }
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo guardar el favorito.')),
+      );
+    }
   }
 
   void _abrirFavoritos() {
@@ -45,6 +151,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context,
       MaterialPageRoute<void>(
         builder: (_) => FavoritosScreen(
+          mascotas: _mascotas,
           favoritos: favoritos,
           onFavorito: cambiarFavorito,
           onTabChanged: _cambiarPantalla,
@@ -65,7 +172,12 @@ class _HomeScreenState extends State<HomeScreen> {
           onTabChanged: _cambiarPantalla,
           onFavoritos: _abrirFavoritos,
         );
-      case 3:
+      case Pestana.donar:
+        return DonarScreen(
+          onTabChanged: _cambiarPantalla,
+          onFavoritos: _abrirFavoritos,
+        );
+      case Pestana.perfil:
         return PerfilScreen(
           onTabChanged: _cambiarPantalla,
           onFavoritos: _abrirFavoritos,
@@ -95,12 +207,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Las opciones salen del modelo para mantenerse alineadas con las mascotas disponibles.
-    final tamanos = mascotasDemo.map((m) => m.tamano).toSet().toList()..sort();
-    final sexos = mascotasDemo.map((m) => m.sexo).toSet().toList()..sort();
+    // Las opciones salen de las mascotas cargadas.
+    final tamanos = _mascotas.map((m) => m.tamano).toSet().toList()..sort();
+    final sexos = _mascotas.map((m) => m.sexo).toSet().toList()..sort();
 
     // where conserva las mascotas que coinciden con la búsqueda y todos los filtros.
-    final mascotasFiltradas = mascotasDemo.where((m) {
+    final mascotasFiltradas = _mascotas.where((m) {
       final coincideBusqueda = m.nombre.toLowerCase().contains(
         textoBusqueda.toLowerCase(),
       );
@@ -161,7 +273,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      // Coloca el buscador y los filtros antes de la cuadrícula del catálogo.
       body: Column(
         children: [
           Padding(
@@ -304,84 +415,95 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
 
-          // La cuadrícula recibe únicamente las mascotas que pasaron where.
-          Expanded(
-            child: mascotasFiltradas.isEmpty
-                ? const Center(child: Text('No se encontraron mascotas.'))
-                : GridView.builder(
-                    padding: const EdgeInsets.all(16),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 10,
-                          mainAxisSpacing: 10,
-                          childAspectRatio: 158 / 179,
-                        ),
-                    itemCount: mascotasFiltradas.length,
-                    itemBuilder: (context, index) {
-                      final mascota = mascotasFiltradas[index];
-                      return Hero(
-                        tag: 'mascota-${mascota.nombre}',
-                        child: PetCard(
-                          nombre: mascota.nombre,
-                          especie: mascota.especie,
-                          edad: mascota.edad,
-                          tamano: mascota.tamano,
-                          sexo: mascota.sexo,
-                          rutaImagen: mascota.rutaImagen,
-                          esFavorito: favoritos.contains(mascota.nombre),
-                          onFavorito: () => cambiarFavorito(mascota.nombre),
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => PetsDetailsScreen(
-                                  mascota: mascota,
-                                  esFavorito: favoritos.contains(
-                                    mascota.nombre,
-                                  ),
-                                  onFavorito: () =>
-                                      cambiarFavorito(mascota.nombre),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      );
-                    },
-                  ),
-          ),
+          // Cargando / error / vacío / cuadrícula.
+          Expanded(child: _contenido(mascotasFiltradas)),
         ],
       ),
 
+      // Botón "+" solo para el admin
+      floatingActionButton: esAdmin
+          ? FloatingActionButton.extended(
+              onPressed: _agregarMascota,
+              backgroundColor: AppColors.primario,
+              foregroundColor: Colors.white,
+              icon: const Icon(Icons.add),
+              label: const Text('Agregar'),
+            )
+          : null,
+
       // Barra inferior
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: tabActual,
+      bottomNavigationBar: BarraNavegacion(
+        actual: tabActual,
         onTap: _abrirPantallaDesdeInicio,
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: const Color(0xFFF8F8F8),
-        selectedItemColor: AppColors.primario,
-        unselectedItemColor: AppColors.deshabilitado,
-        selectedLabelStyle: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
+      ),
+    );
+  }
+
+  Widget _contenido(List<Pet> mascotasFiltradas) {
+    if (cargando) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (error != null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(error!),
+            TextButton(
+              onPressed: _cargarMascotas,
+              child: const Text('Reintentar'),
+            ),
+          ],
         ),
-        unselectedLabelStyle: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
+      );
+    }
+
+    if (mascotasFiltradas.isEmpty) {
+      return const Center(child: Text('No se encontraron mascotas.'));
+    }
+
+    return RefreshIndicator(
+      onRefresh: _cargarMascotas,
+      child: GridView.builder(
+        padding: const EdgeInsets.all(16),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+          childAspectRatio: 158 / 179,
         ),
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_rounded),
-            label: 'Inicio',
-          ),
-          BottomNavigationBarItem(icon: Icon(Icons.pets), label: 'Solicitudes'),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.report_rounded),
-            label: 'Reportar',
-          ),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Perfil'),
-        ],
+        itemCount: mascotasFiltradas.length,
+        itemBuilder: (context, index) {
+          final mascota = mascotasFiltradas[index];
+          return Hero(
+            tag: 'mascota-${mascota.id}',
+            child: PetCard(
+              nombre: mascota.nombre,
+              especie: mascota.especie,
+              edad: mascota.edad,
+              tamano: mascota.tamano,
+              sexo: mascota.sexo,
+              rutaImagen: mascota.rutaImagen,
+              esFavorito: favoritos.contains(mascota.id),
+              onFavorito: () => cambiarFavorito(mascota.id),
+              onTap: () async {
+                // El detalle regresa true si el admin editó o borró la mascota.
+                final cambio = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => PetsDetailsScreen(
+                      mascota: mascota,
+                      esFavorito: favoritos.contains(mascota.id),
+                      onFavorito: () => cambiarFavorito(mascota.id),
+                    ),
+                  ),
+                );
+                if (cambio == true) _cargarMascotas();
+              },
+            ),
+          );
+        },
       ),
     );
   }

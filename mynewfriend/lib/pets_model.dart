@@ -1,17 +1,27 @@
+/// Modelo de mascota de mynewFriend.
+///
+/// Firestore guarda cada mascota en la colección `pets` con estos campos:
+/// nombre, especie, sexo, edadTexto, edadMeses, tamano, vacunado,
+/// esterilizado, historia, temperamento, foto, estado, disponiblePara,
+/// creadoEn y actualizadoEn.
 class Pet {
+  final String id; // id del documento en Firestore
   final String nombre;
   final String especie; // 'Perro' o 'Gato'
   final String edad; // Texto que se muestra, ej. '2 años'
   final int edadMeses; // Para el filtro de edad
   final String tamano; // 'Pequeño', 'Mediano' o 'Grande'
   final String sexo; // 'Hembra' o 'Macho'
-  final String rutaImagen;
+  final String rutaImagen; // Link directo a la foto (Drive) o ruta de asset
   final bool vacunada;
   final bool esterilizada;
   final String historia;
   final List<String> temperamento;
- 
+  final String estado; // 'disponible', 'en_proceso' o 'adoptado'
+  final List<String> disponiblePara; // 'adopcion' y/o 'hogar_temporal'
+
   const Pet({
+    required this.id,
     required this.nombre,
     required this.especie,
     required this.edad,
@@ -23,332 +33,55 @@ class Pet {
     required this.esterilizada,
     required this.historia,
     required this.temperamento,
+    this.estado = 'disponible',
+    this.disponiblePara = const ['adopcion', 'hogar_temporal'],
   });
- 
+
   bool get esHembra => sexo == 'Hembra';
+
+  /// Convierte la mascota a los campos que se guardan en Firestore.
+  Map<String, dynamic> toMap() {
+    return {
+      'nombre': nombre,
+      'especie': especie,
+      'edadTexto': edad,
+      'edadMeses': edadMeses,
+      'tamano': tamano,
+      'sexo': sexo,
+      'foto': rutaImagen,
+      'vacunado': vacunada,
+      'esterilizado': esterilizada,
+      'historia': historia,
+      'temperamento': temperamento,
+      'estado': estado,
+      'disponiblePara': disponiblePara,
+    };
+  }
+
+  /// Crea una mascota a partir de un documento de Firestore.
+  factory Pet.fromMap(String id, Map<String, dynamic> data) {
+    return Pet(
+      id: id,
+      nombre: data['nombre'] as String? ?? 'Sin nombre',
+      especie: data['especie'] as String? ?? 'Otro',
+      edad: data['edadTexto'] as String? ?? '',
+      edadMeses: (data['edadMeses'] as num?)?.toInt() ?? 0,
+      tamano: data['tamano'] as String? ?? '',
+      sexo: data['sexo'] as String? ?? '',
+      rutaImagen: data['foto'] as String? ?? '',
+      vacunada: data['vacunado'] as bool? ?? false,
+      esterilizada: data['esterilizado'] as bool? ?? false,
+      historia: data['historia'] as String? ?? '',
+      temperamento: List<String>.from(data['temperamento'] ?? const []),
+      estado: data['estado'] as String? ?? 'disponible',
+      disponiblePara: List<String>.from(
+        data['disponiblePara'] ?? const ['adopcion', 'hogar_temporal'],
+      ),
+    );
+  }
 }
- 
-const List<Pet> mascotasDemo = [
-  Pet(
-    nombre: 'Canela',
-    especie: 'Perro',
-    edad: '2 años',
-    edadMeses: 24,
-    tamano: 'Mediano',
-    sexo: 'Hembra',
-    rutaImagen: 'Imagenes/1.png',
-    vacunada: true,
-    esterilizada: true,
-    historia:
-        'Canela fue rescatada cerca del centro de Pachuca. Es cariñosa, curiosa y está lista para crecer junto a una familia.',
-    temperamento: ['Juguetona', 'Convive con niños'],
-  ),
-  Pet(
-    nombre: 'Luna',
-    especie: 'Gato',
-    edad: '8 meses',
-    edadMeses: 8,
-    tamano: 'Pequeño',
-    sexo: 'Hembra',
-    rutaImagen: 'Imagenes/2.png',
-    vacunada: false,
-    esterilizada: false,
-    historia:
-        'Luna fue rescatada junto a sus hermanos. Es muy juguetona y se lleva bien con otros gatos.',
-    temperamento: ['Juguetona', 'Sociable'],
-  ),
-  Pet(
-    nombre: 'Rocky',
-    especie: 'Perro',
-    edad: '3 años',
-    edadMeses: 36,
-    tamano: 'Grande',
-    sexo: 'Macho',
-    rutaImagen: 'Imagenes/3.png',
-    vacunada: true,
-    esterilizada: true,
-    historia:
-        'Rocky fue abandonado en un parque. Es un perro lleno de energía al que le encantan los paseos largos.',
-    temperamento: ['Protector', 'Enérgico'],
-  ),
-  Pet(
-    nombre: 'Michi',
-    especie: 'Gato',
-    edad: '1 año',
-    edadMeses: 12,
-    tamano: 'Pequeño',
-    sexo: 'Hembra',
-    rutaImagen: 'Imagenes/4.png',
-    vacunada: true,
-    esterilizada: false,
-    historia:
-        'Michi llegó al refugio siendo muy pequeña. Es tranquila, le encanta dormir al sol y busca un hogar calmado.',
-    temperamento: ['Tranquila', 'Independiente'],
-  ),
-  Pet(
-    nombre: 'Balam',
-    especie: 'Perro',
-    edad: '4 años',
-    edadMeses: 48,
-    tamano: 'Grande',
-    sexo: 'Macho',
-    rutaImagen: 'Imagenes/5.png',
-    vacunada: true,
-    esterilizada: true,
-    historia:
-        'Balam fue encontrado en la carretera a Real del Monte. Es leal, protector y necesita espacio para correr.',
-    temperamento: ['Leal', 'Activo'],
-  ),
-  Pet(
-    nombre: 'Simba',
-    especie: 'Gato',
-    edad: '5 meses',
-    edadMeses: 5,
-    tamano: 'Pequeño',
-    sexo: 'Macho',
-    rutaImagen: 'Imagenes/6.png',
-    vacunada: true,
-    esterilizada: false,
-    historia:
-        'Simba es un gatito curioso que ama explorar todos los rincones. Es ideal para departamentos.',
-    temperamento: ['Curioso', 'Cariñoso'],
-  ),
-  Pet(
-    nombre: 'Oliver',
-    especie: 'Gato',
-    edad: '2 años',
-    edadMeses: 24,
-    tamano: 'Mediano',
-    sexo: 'Macho',
-    rutaImagen: 'Imagenes/7.png',
-    vacunada: true,
-    esterilizada: true,
-    historia:
-        'Oliver es un gato rescatado de la calle. Es tranquilo y le encanta acurrucarse en los sofás.',
-    temperamento: ['Tranquilo', 'Hogareño'],
-  ),
-  Pet(
-    nombre: 'Maya',
-    especie: 'Perro',
-    edad: '1 año y medio',
-    edadMeses: 18,
-    tamano: 'Mediano',
-    sexo: 'Hembra',
-    rutaImagen: 'Imagenes/8.png',
-    vacunada: true,
-    esterilizada: true,
-    historia:
-        'Maya es mestiza y muy sociable. Le encanta convivir con otros perros y jugar en el parque.',
-    temperamento: ['Sociable', 'Cariñosa'],
-  ),
-  Pet(
-    nombre: 'Bruno',
-    especie: 'Perro',
-    edad: '5 años',
-    edadMeses: 60,
-    tamano: 'Grande',
-    sexo: 'Macho',
-    rutaImagen: 'Imagenes/9.png',
-    vacunada: true,
-    esterilizada: true,
-    historia:
-        'Bruno es un perro adulto ideal para familias tranquilas. Sabe dar la pata y acatar órdenes básicas.',
-    temperamento: ['Obediente', 'Tranquilo'],
-  ),
-  Pet(
-    nombre: 'Nala',
-    especie: 'Gato',
-    edad: '3 años',
-    edadMeses: 36,
-    tamano: 'Pequeño',
-    sexo: 'Hembra',
-    rutaImagen: 'Imagenes/10.png',
-    vacunada: true,
-    esterilizada: true,
-    historia:
-        'Nala adora la compañía humana y pasar tardes soleadas cerca de una ventana.',
-    temperamento: ['Cariñosa', 'Observadora'],
-  ),
-  Pet(
-    nombre: 'Cleo',
-    especie: 'Gato',
-    edad: '1 año',
-    edadMeses: 12,
-    tamano: 'Pequeño',
-    sexo: 'Hembra',
-    rutaImagen: 'Imagenes/11.png',
-    vacunada: true,
-    esterilizada: true,
-    historia:
-        'Cleo es una gatita muy activa que adora los juguetes con plumas y perseguir pelotas.',
-    temperamento: ['Juguetona', 'Sociable'],
-  ),
-  Pet(
-    nombre: 'Max',
-    especie: 'Perro',
-    edad: '2 años',
-    edadMeses: 24,
-    tamano: 'Grande',
-    sexo: 'Macho',
-    rutaImagen: 'Imagenes/12.png',
-    vacunada: true,
-    esterilizada: true,
-    historia:
-        'Max fue rescatado de una azotea. Ha recuperado su peso y busca a alguien activo para pasear.',
-    temperamento: ['Protector', 'Leal'],
-  ),
-  Pet(
-    nombre: 'Mia',
-    especie: 'Gato',
-    edad: '4 años',
-    edadMeses: 48,
-    tamano: 'Pequeño',
-    sexo: 'Hembra',
-    rutaImagen: 'Imagenes/13.png',
-    vacunada: true,
-    esterilizada: true,
-    historia:
-        'Mia es reservada al principio, pero una vez que toma confianza es la más amorosa.',
-    temperamento: ['Silenciosa', 'Independiente'],
-  ),
-  Pet(
-    nombre: 'Toby',
-    especie: 'Perro',
-    edad: '6 meses',
-    edadMeses: 6,
-    tamano: 'Pequeño',
-    sexo: 'Macho',
-    rutaImagen: 'Imagenes/14.png',
-    vacunada: false,
-    esterilizada: false,
-    historia:
-        'Toby es un cachorro juguetón y lleno de vitalidad. Requiere tiempo y entrenamiento.',
-    temperamento: ['Juguetón', 'Curioso'],
-  ),
-  Pet(
-    nombre: 'Sasha',
-    especie: 'Gato',
-    edad: '2 años',
-    edadMeses: 24,
-    tamano: 'Mediano',
-    sexo: 'Hembra',
-    rutaImagen: 'Imagenes/15.png',
-    vacunada: true,
-    esterilizada: true,
-    historia:
-        'Sasha busca un ambiente paciente donde pueda desenvolverse a su propio ritmo.',
-    temperamento: ['Tímida', 'Cariñosa'],
-  ),
-  Pet(
-    nombre: 'Coco',
-    especie: 'Perro',
-    edad: '1 año',
-    edadMeses: 12,
-    tamano: 'Pequeño',
-    sexo: 'Macho',
-    rutaImagen: 'Imagenes/16.png',
-    vacunada: true,
-    esterilizada: false,
-    historia:
-        'Coco es un perrito de talla pequeña ideal para vivir en departamento. Muy cariñoso.',
-    temperamento: ['Alegre', 'Convive con niños'],
-  ),
-  Pet(
-    nombre: 'Thor',
-    especie: 'Perro',
-    edad: '3 años',
-    edadMeses: 36,
-    tamano: 'Grande',
-    sexo: 'Macho',
-    rutaImagen: 'Imagenes/17.png',
-    vacunada: true,
-    esterilizada: true,
-    historia:
-        'Thor es un perro inteligente que aprende trucos rápido. Ideal para personas dinámicas.',
-    temperamento: ['Activo', 'Inteligente'],
-  ),
-  Pet(
-    nombre: 'Pelusa',
-    especie: 'Gato',
-    edad: '6 años',
-    edadMeses: 72,
-    tamano: 'Pequeño',
-    sexo: 'Hembra',
-    rutaImagen: 'Imagenes/18.png',
-    vacunada: true,
-    esterilizada: true,
-    historia:
-        'Pelusa es una gata senior muy dócil que solo busca descansar en lugares cálidos.',
-    temperamento: ['Tranquila', 'Dormilona'],
-  ),
-  Pet(
-    nombre: 'Bella',
-    especie: 'Gato',
-    edad: '7 meses',
-    edadMeses: 7,
-    tamano: 'Pequeño',
-    sexo: 'Hembra',
-    rutaImagen: 'Imagenes/19.png',
-    vacunada: true,
-    esterilizada: false,
-    historia:
-        'Bella es una gatita rescatada en una colonia popular. Es una experta ronroneadora.',
-    temperamento: ['Juguetona', 'Curiosa'],
-  ),
-  Pet(
-    nombre: 'Zeus',
-    especie: 'Perro',
-    edad: '4 años',
-    edadMeses: 48,
-    tamano: 'Mediano',
-    sexo: 'Macho',
-    rutaImagen: 'Imagenes/20.png',
-    vacunada: true,
-    esterilizada: true,
-    historia:
-        'Zeus es amigable con adultos y niños. Camina excelente con correa.',
-    temperamento: ['Amigable', 'Tranquilo'],
-  ),
-  Pet(
-    nombre: 'Fiona',
-    especie: 'Gato',
-    edad: '1 año y 8 meses',
-    edadMeses: 20,
-    tamano: 'Pequeño',
-    sexo: 'Hembra',
-    rutaImagen: 'Imagenes/21.png',
-    vacunada: true,
-    esterilizada: true,
-    historia:
-        'Fiona disfruta la serenidad de una casa ordenada y de premios saludables.',
-    temperamento: ['Observadora', 'Dulce'],
-  ),
-  Pet(
-    nombre: 'Duke',
-    especie: 'Perro',
-    edad: '10 meses',
-    edadMeses: 10,
-    tamano: 'Mediano',
-    sexo: 'Macho',
-    rutaImagen: 'Imagenes/22.png',
-    vacunada: true,
-    esterilizada: false,
-    historia:
-        'Duke es un joven lleno de energía que necesita juegos y rutinas diarias de ejercicio.',
-    temperamento: ['Enérgico', 'Alegre'],
-  ),
-  Pet(
-    nombre: 'Balto',
-    especie: 'Perro',
-    edad: '5 años',
-    edadMeses: 60,
-    tamano: 'Grande',
-    sexo: 'Macho',
-    rutaImagen: 'Imagenes/23.png',
-    vacunada: true,
-    esterilizada: true,
-    historia:
-        'Balto es un noble perrón que protege a su familia y responde muy bien al entrenamiento.',
-    temperamento: ['Noble', 'Protector'],
-  ),
-];
+
+/// Convierte el ID de un archivo de Google Drive en un link directo a la imagen.
+/// El archivo debe estar compartido como "Cualquier persona con el enlace".
+String driveImagen(String fileId) =>
+    'https://lh3.googleusercontent.com/d/$fileId';

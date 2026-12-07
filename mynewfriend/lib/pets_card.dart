@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
- 
+
+import 'pet_image.dart';
 import 'core_theme.dart';
- 
+
 /// Tarjeta de mascota para la cuadrícula del catálogo.
 class PetCard extends StatelessWidget {
   final String nombre;
@@ -13,7 +14,7 @@ class PetCard extends StatelessWidget {
   final bool esFavorito;
   final VoidCallback onFavorito;
   final VoidCallback onTap;
- 
+
   const PetCard({
     super.key,
     required this.nombre,
@@ -26,11 +27,11 @@ class PetCard extends StatelessWidget {
     required this.onFavorito,
     required this.onTap,
   });
- 
+
   @override
   Widget build(BuildContext context) {
     final esHembra = sexo == 'Hembra';
- 
+
     // Material transparente para que la animación Hero no marque error.
     return Material(
       color: Colors.transparent,
@@ -51,15 +52,7 @@ class PetCard extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Image.asset(
-                      rutaImagen,
-                      fit: BoxFit.cover, // Mismo estilo para todas las imágenes
-                      errorBuilder: (context, error, stackTrace) => Container(
-                        color: AppColors.placeholderImagen,
-                        alignment: Alignment.center,
-                        child: const Icon(Icons.pets, size: 40, color: Color(0xFFB9B9B9)),
-                      ),
-                    ),
+                    PetImage(ruta: rutaImagen),
                     Positioned(
                       top: 7,
                       right: 7,
@@ -71,12 +64,17 @@ class PetCard extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: const Color(0xFFF6F6F6),
                             shape: BoxShape.circle,
-                            border: Border.all(color: const Color(0xFF9D9D9D), width: 0.8),
+                            border: Border.all(
+                              color: const Color(0xFF9D9D9D),
+                              width: 0.8,
+                            ),
                           ),
                           child: Icon(
                             esFavorito ? Icons.favorite : Icons.favorite_border,
                             size: 17,
-                            color: esFavorito ? AppColors.primario : const Color(0xFF262626),
+                            color: esFavorito
+                                ? AppColors.primario
+                                : const Color(0xFF262626),
                           ),
                         ),
                       ),
@@ -118,7 +116,9 @@ class PetCard extends StatelessWidget {
                     Icon(
                       esHembra ? Icons.female : Icons.male,
                       size: 20,
-                      color: esHembra ? AppColors.primario : AppColors.complemento,
+                      color: esHembra
+                          ? AppColors.primario
+                          : AppColors.complemento,
                     ),
                   ],
                 ),

@@ -1,20 +1,26 @@
 import 'package:flutter/material.dart';
 
+import 'pet_image.dart';
 import 'pets_model.dart';
 import 'pets_details_screen.dart';
+import 'barra_navegacion.dart';
 
 /// Pantalla "Mis favoritos" - mynewFriend
-/// Recibe el mismo Set de favoritos del catálogo, así siempre está actualizada.
+/// Recibe las mascotas de Firestore y el Set de favoritos del catálogo.
 class FavoritosScreen extends StatefulWidget {
-  /// Nombres de las mascotas marcadas como favoritas (viene de HomeScreen).
+  /// Mascotas cargadas desde Firestore (viene de HomeScreen).
+  final List<Pet> mascotas;
+
+  /// Ids de las mascotas favoritas (viene de HomeScreen, guardados en Firestore).
   final Set<String> favoritos;
 
   /// Función del catálogo para agregar/quitar un favorito.
-  final void Function(String nombre) onFavorito;
+  final void Function(String petId) onFavorito;
   final ValueChanged<int> onTabChanged;
 
   const FavoritosScreen({
     super.key,
+    required this.mascotas,
     required this.favoritos,
     required this.onFavorito,
     required this.onTabChanged,
@@ -33,16 +39,16 @@ class FavoritosScreen extends StatefulWidget {
 }
 
 class _FavoritosScreenState extends State<FavoritosScreen> {
-  void _quitarFavorito(String nombre) {
-    widget.onFavorito(nombre); // actualiza el catálogo
+  void _quitarFavorito(String petId) {
+    widget.onFavorito(petId); // actualiza el catálogo y Firestore
     setState(() {}); // actualiza esta pantalla
   }
 
   @override
   Widget build(BuildContext context) {
-    // Solo las mascotas cuyo nombre está en el Set de favoritos.
-    final listaFavoritos = mascotasDemo
-        .where((m) => widget.favoritos.contains(m.nombre))
+    // Solo las mascotas cuyo id está en el Set de favoritos.
+    final listaFavoritos = widget.mascotas
+        .where((m) => widget.favoritos.contains(m.id))
         .toList();
 
     return Scaffold(
@@ -60,17 +66,15 @@ class _FavoritosScreenState extends State<FavoritosScreen> {
                     detalle:
                         '${mascota.especie} · ${mascota.edad} · ${mascota.tamano}',
                     rutaImagen: mascota.rutaImagen,
-                    onQuitar: () => _quitarFavorito(mascota.nombre),
+                    onQuitar: () => _quitarFavorito(mascota.id),
                     onHistoria: () async {
                       await Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (_) => PetsDetailsScreen(
                             mascota: mascota,
-                            esFavorito: widget.favoritos.contains(
-                              mascota.nombre,
-                            ),
-                            onFavorito: () => widget.onFavorito(mascota.nombre),
+                            esFavorito: widget.favoritos.contains(mascota.id),
+                            onFavorito: () => widget.onFavorito(mascota.id),
                           ),
                         ),
                       );
@@ -83,7 +87,10 @@ class _FavoritosScreenState extends State<FavoritosScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: _barraInferior(),
+      bottomNavigationBar: BarraNavegacion(
+        actual: -1, // en Favoritos ninguna va marcada; en las demás usa Pestana.solicitudes, Pestana.donar, etc.
+        onTap: widget.onTabChanged,
+      ),
     );
   }
 
@@ -94,7 +101,7 @@ class _FavoritosScreenState extends State<FavoritosScreen> {
       child: SafeArea(
         bottom: false,
         child: SizedBox(
-          width: double.infinity, // ocupa todo el ancho para que el botón quede a la izquierda
+          width: double.infinity,
           height: 60,
           child: Stack(
             alignment: Alignment.center,
@@ -257,15 +264,6 @@ class _TarjetaFavorito extends StatelessWidget {
     required this.onHistoria,
   });
 
-  Widget _imagen() {
-    // Misma imagen que usa la tarjeta del catálogo (mascota.rutaImagen)
-    return Image.asset(
-      rutaImagen,
-      fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => Container(color: Colors.grey.shade300),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -285,7 +283,9 @@ class _TarjetaFavorito extends StatelessWidget {
             height: double.infinity,
             child: Stack(
               children: [
-                Positioned.fill(child: _imagen()),
+                Positioned.fill(
+                  child: PetImage(ruta: rutaImagen, tamanoIcono: 24),
+                ),
                 Positioned(
                   top: 6,
                   left: 6,

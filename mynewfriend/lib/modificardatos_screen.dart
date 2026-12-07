@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'barra_navegacion.dart';
 import 'core_theme.dart';
+import 'perfil_repository.dart';
 
 /// Estructura base de las pantallas: header + contenido + barra inferior.
 class BaseScreen extends StatelessWidget {
@@ -71,46 +73,23 @@ class BaseScreen extends StatelessWidget {
         ],
       ),
       body: body,
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: tabActual,
+      bottomNavigationBar: BarraNavegacion(
+        actual: tabActual,
         onTap: onTabChanged,
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: const Color(0xFFF8F8F8),
-        selectedItemColor: AppColors.primario,
-        unselectedItemColor: AppColors.deshabilitado,
-        selectedLabelStyle: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-        ),
-        unselectedLabelStyle: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-        ),
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_rounded),
-            label: 'Inicio',
-          ),
-          BottomNavigationBarItem(icon: Icon(Icons.pets), label: 'Solicitudes'),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.report_rounded),
-            label: 'Reportar',
-          ),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Perfil'),
-        ],
       ),
     );
   }
 }
 
+/// Formulario "Modificar mis datos". Guarda en Firestore (`usuarios/{uid}`).
 class ModificarDatosScreen extends StatefulWidget {
-  final Map<String, String> datosIniciales;
+  final PerfilUsuario perfilInicial;
   final ValueChanged<int> onTabChanged;
   final VoidCallback onFavoritos;
 
   const ModificarDatosScreen({
     super.key,
-    required this.datosIniciales,
+    required this.perfilInicial,
     required this.onTabChanged,
     required this.onFavoritos,
   });
@@ -120,34 +99,38 @@ class ModificarDatosScreen extends StatefulWidget {
 }
 
 class _ModificarDatosScreenState extends State<ModificarDatosScreen> {
+  static const List<String> tiposVivienda = [
+    'Casa con patio',
+    'Casa sin patio',
+    'Departamento',
+    'Otro',
+  ];
+
+  final _formKey = GlobalKey<FormState>();
+  final PerfilRepository _repositorio = PerfilRepository();
+
   late final TextEditingController _nombreController;
   late final TextEditingController _telefonoController;
   late final TextEditingController _ubicacionController;
-  late final TextEditingController _viviendaController;
   late final TextEditingController _mascotasController;
-  late final TextEditingController _hogarTemporalController;
+  String? _tipoVivienda;
+  late bool _tieneMascotas;
+  late bool _hogarTemporal;
+  bool guardando = false;
 
   @override
   void initState() {
     super.initState();
-    _nombreController = TextEditingController(
-      text: widget.datosIniciales['nombre'] ?? '',
-    );
-    _telefonoController = TextEditingController(
-      text: widget.datosIniciales['telefono'] ?? '',
-    );
-    _ubicacionController = TextEditingController(
-      text: widget.datosIniciales['ubicacion'] ?? '',
-    );
-    _viviendaController = TextEditingController(
-      text: widget.datosIniciales['vivienda'] ?? '',
-    );
-    _mascotasController = TextEditingController(
-      text: widget.datosIniciales['mascotas'] ?? '',
-    );
-    _hogarTemporalController = TextEditingController(
-      text: widget.datosIniciales['hogarTemporal'] ?? '',
-    );
+    final p = widget.perfilInicial;
+    _nombreController = TextEditingController(text: p.nombre);
+    _telefonoController = TextEditingController(text: p.telefono);
+    _ubicacionController = TextEditingController(text: p.coloniaMunicipio);
+    _mascotasController = TextEditingController(text: p.mascotasActuales);
+    _tipoVivienda = tiposVivienda.contains(p.tipoVivienda)
+        ? p.tipoVivienda
+        : null;
+    _tieneMascotas = p.tieneMascotas ?? false;
+    _hogarTemporal = p.hogarTemporal ?? false;
   }
 
   @override
@@ -155,14 +138,44 @@ class _ModificarDatosScreenState extends State<ModificarDatosScreen> {
     _nombreController.dispose();
     _telefonoController.dispose();
     _ubicacionController.dispose();
-    _viviendaController.dispose();
     _mascotasController.dispose();
-    _hogarTemporalController.dispose();
     super.dispose();
   }
 
-  void _cerrarSinGuardar() {
-    Navigator.pop<void>(context);
+  Future<void> _guardar() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => guardando = true);
+
+    final perfil = PerfilUsuario(
+      nombre: _nombreController.text.trim(),
+      // Solo dígitos: "771 123 4567" se guarda como "7711234567" (texto).
+      telefono: _telefonoController.text.replaceAll(RegExp(r'\D'), ''),
+      coloniaMunicipio: _ubicacionController.text.trim(),
+      tipoVivienda: _tipoVivienda ?? '',
+      tieneMascotas: _tieneMascotas,
+      mascotasActuales: _mascotasController.text.trim(),
+      hogarTemporal: _hogarTemporal,
+    );
+
+    try {
+      await _repositorio.guardar(perfil);
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Tus datos se guardaron')));
+      Navigator.pop<void>(context);
+    } catch (e) {
+      debugPrint('Error al guardar perfil: $e');
+      if (!mounted) return;
+      setState(() => guardando = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No se pudieron guardar tus datos. Revisa tu conexión.',
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -171,36 +184,142 @@ class _ModificarDatosScreenState extends State<ModificarDatosScreen> {
       tabActual: 3,
       onTabChanged: widget.onTabChanged,
       onFavoritos: widget.onFavoritos,
-      body: ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
-          _campo('Nombre completo', _nombreController),
-          _campo('Teléfono', _telefonoController),
-          _campo('Colonia o municipio', _ubicacionController),
-          _campo('Tipo de vivienda', _viviendaController),
-          _campo('¿Tienes otras mascotas?', _mascotasController),
-          _campo('Disponibilidad de hogar temporal', _hogarTemporalController),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 44,
-            child: ElevatedButton(
-              onPressed: _cerrarSinGuardar,
-              child: const Text('Volver al perfil sin guardar'),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(18),
+          children: [
+            _campo(
+              'Nombre completo',
+              _nombreController,
+              validator: (v) => (v == null || v.trim().length < 3)
+                  ? 'Escribe tu nombre completo'
+                  : null,
             ),
-          ),
-        ],
+            _campo(
+              'Teléfono (10 dígitos)',
+              _telefonoController,
+              teclado: TextInputType.phone,
+              validator: (v) {
+                final digitos = (v ?? '').replaceAll(RegExp(r'\D'), '');
+                return digitos.length == 10
+                    ? null
+                    : 'El teléfono debe tener 10 dígitos';
+              },
+            ),
+            _campo(
+              'Colonia o municipio',
+              _ubicacionController,
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'Escribe tu colonia o municipio'
+                  : null,
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: DropdownButtonFormField<String>(
+                initialValue: _tipoVivienda,
+                decoration: const InputDecoration(
+                  labelText: 'Tipo de vivienda',
+                  border: OutlineInputBorder(),
+                ),
+                items: tiposVivienda
+                    .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                    .toList(),
+                onChanged: (v) => setState(() => _tipoVivienda = v),
+                validator: (v) =>
+                    v == null ? 'Elige un tipo de vivienda' : null,
+              ),
+            ),
+            _interruptor(
+              '¿Tienes otras mascotas?',
+              _tieneMascotas,
+              (v) => setState(() => _tieneMascotas = v),
+            ),
+            // Solo aparece si tiene mascotas.
+            if (_tieneMascotas)
+              _campo(
+                '¿Cuántas y de qué tipo? (ej. 2 perros, 1 gato)',
+                _mascotasController,
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? 'Cuéntanos cuántas y de qué tipo'
+                    : null,
+              ),
+            _interruptor(
+              'Disponible para hogar temporal',
+              _hogarTemporal,
+              (v) => setState(() => _hogarTemporal = v),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 46,
+              child: ElevatedButton(
+                onPressed: guardando ? null : _guardar,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.secundario,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                ),
+                child: guardando
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text(
+                        'Guardar cambios',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: guardando ? null : () => Navigator.pop<void>(context),
+              child: const Text('Volver sin guardar'),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _campo(String etiqueta, TextEditingController controller) {
+  Widget _campo(
+    String etiqueta,
+    TextEditingController controller, {
+    TextInputType? teclado,
+    String? Function(String?)? validator,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: TextField(
+      child: TextFormField(
         controller: controller,
+        keyboardType: teclado,
+        validator: validator,
         decoration: InputDecoration(
           labelText: etiqueta,
           border: const OutlineInputBorder(),
+        ),
+      ),
+    );
+  }
+
+  Widget _interruptor(String texto, bool valor, ValueChanged<bool> onChanged) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border.all(color: AppColors.borde),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: SwitchListTile(
+          title: Text(texto, style: const TextStyle(fontSize: 15)),
+          value: valor,
+          activeThumbColor: AppColors.secundario,
+          onChanged: onChanged,
         ),
       ),
     );
