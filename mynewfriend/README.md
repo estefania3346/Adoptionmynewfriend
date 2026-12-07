@@ -8,6 +8,8 @@ Universidad Politécnica Metropolitana de Hidalgo · Grupo 9A
 
 ---
 
+**web** Para subirlo a web se utilizo Firebase Housing: https://mynewfriend-69dc5.web.app/
+
 
 ## Instalación y ejecución
 
