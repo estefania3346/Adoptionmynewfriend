@@ -28,7 +28,8 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   // Conservan el texto escrito y las selecciones actuales del buscador y filtros.
   String textoBusqueda = '';
-  String especieSeleccionada = 'Todos'; // Todos / Perros / Gatos
+  // Todos / Perros / Gatos / Casos de éxito
+  String especieSeleccionada = 'Todos';
   String tamanoSeleccionado = 'Todos';
   String sexoSeleccionado = 'Todos';
   String edadSeleccionada = 'Todas'; // Todas / Cachorro / Adulto
@@ -205,6 +206,27 @@ class _HomeScreenState extends State<HomeScreen> {
         .push(MaterialPageRoute<void>(builder: (_) => _crearPantalla(index)));
   }
 
+  /// Opción del chip que muestra solo las mascotas ya adoptadas.
+  static const String casosExito = 'Casos de éxito';
+
+  bool get _verCasosExito => especieSeleccionada == casosExito;
+
+  /// Texto corto que aparece en la tarjeta de un caso de éxito.
+  static String textoAdopcion(Pet m) {
+    final adoptado = m.esHembra ? 'adoptada' : 'adoptado';
+    final pronombre = m.esHembra ? 'la' : 'lo';
+    return '¡Fue $adoptado y ya disfruta de su nuevo hogar con una familia '
+        'que $pronombre quiere!';
+  }
+
+  /// Columnas de la cuadrícula según el ancho de la pantalla:
+  /// celular 2, tableta 3, computadora 4.
+  static int columnasPara(double ancho) {
+    if (ancho >= 1024) return 4;
+    if (ancho >= 600) return 3;
+    return 2;
+  }
+
   @override
   Widget build(BuildContext context) {
     // Las opciones salen de las mascotas cargadas.
@@ -213,11 +235,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
     // where conserva las mascotas que coinciden con la búsqueda y todos los filtros.
     final mascotasFiltradas = _mascotas.where((m) {
+      // Los filtros normales solo muestran mascotas que siguen buscando
+      // hogar; "Casos de éxito" muestra solo las adoptadas.
+      final adoptada = m.estado == 'adoptado';
+      if (_verCasosExito != adoptada) return false;
+
       final coincideBusqueda = m.nombre.toLowerCase().contains(
         textoBusqueda.toLowerCase(),
       );
       final coincideEspecie =
           especieSeleccionada == 'Todos' ||
+          _verCasosExito ||
           (especieSeleccionada == 'Perros' && m.especie == 'Perro') ||
           (especieSeleccionada == 'Gatos' && m.especie == 'Gato');
       final coincideTamano =
@@ -316,42 +344,28 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
 
-          // Chips Todos / Perros / Gatos
+          // Chips Todos / Perros / Gatos y, a la derecha, Casos de éxito
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
             child: Row(
-              children: ['Todos', 'Perros', 'Gatos'].map((opcion) {
-                final activo = especieSeleccionada == opcion;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 7),
-                  child: ChoiceChip(
-                    label: Text(opcion),
-                    selected: activo,
-                    showCheckmark: false,
-                    onSelected: (_) =>
-                        setState(() => especieSeleccionada = opcion),
-                    selectedColor: AppColors.etiqueta,
-                    backgroundColor: const Color(0xFFF4F4F4),
-                    labelStyle: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: activo
-                          ? const Color(0xFF262626)
-                          : const Color(0xFF505050),
+              children: [
+                // En pantallas angostas estos chips se deslizan de lado
+                // para que "Casos de éxito" siempre quepa a la derecha.
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        'Todos',
+                        'Perros',
+                        'Gatos',
+                      ].map(_chipEspecie).toList(),
                     ),
-                    side: BorderSide(
-                      color: activo
-                          ? AppColors.etiqueta
-                          : const Color(0xFFAAAAAA),
-                      width: 0.8,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.chip),
-                    ),
-                    visualDensity: VisualDensity.compact,
                   ),
-                );
-              }).toList(),
+                ),
+                const SizedBox(width: 7),
+                _chipEspecie(casosExito),
+              ],
             ),
           ),
           const Divider(
@@ -396,8 +410,10 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Compañeros esperando',
+                Text(
+                  _verCasosExito
+                      ? 'Ya encontraron hogar'
+                      : 'Compañeros esperando',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
@@ -439,6 +455,36 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Chip de los filtros de arriba (Todos / Perros / Gatos / Casos de éxito).
+  Widget _chipEspecie(String opcion) {
+    final activo = especieSeleccionada == opcion;
+    final esCasos = opcion == casosExito;
+    return Padding(
+      padding: EdgeInsets.only(right: esCasos ? 0 : 7),
+      child: ChoiceChip(
+        label: Text(opcion),
+        selected: activo,
+        showCheckmark: false,
+        onSelected: (_) => setState(() => especieSeleccionada = opcion),
+        selectedColor: AppColors.etiqueta,
+        backgroundColor: const Color(0xFFF4F4F4),
+        labelStyle: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.bold,
+          color: activo ? const Color(0xFF262626) : const Color(0xFF505050),
+        ),
+        side: BorderSide(
+          color: activo ? AppColors.etiqueta : const Color(0xFFAAAAAA),
+          width: 0.8,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.chip),
+        ),
+        visualDensity: VisualDensity.compact,
+      ),
+    );
+  }
+
   Widget _contenido(List<Pet> mascotasFiltradas) {
     if (cargando) {
       return const Center(child: CircularProgressIndicator());
@@ -460,50 +506,59 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     if (mascotasFiltradas.isEmpty) {
-      return const Center(child: Text('No se encontraron mascotas.'));
+      return Center(
+        child: Text(
+          _verCasosExito
+              ? 'Aún no hay casos de éxito.'
+              : 'No se encontraron mascotas.',
+        ),
+      );
     }
 
     return RefreshIndicator(
       onRefresh: _cargarMascotas,
-      child: GridView.builder(
-        padding: const EdgeInsets.all(16),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 10,
-          childAspectRatio: 158 / 179,
-        ),
-        itemCount: mascotasFiltradas.length,
-        itemBuilder: (context, index) {
-          final mascota = mascotasFiltradas[index];
-          return Hero(
-            tag: 'mascota-${mascota.id}',
-            child: PetCard(
-              nombre: mascota.nombre,
-              especie: mascota.especie,
-              edad: mascota.edad,
-              tamano: mascota.tamano,
-              sexo: mascota.sexo,
-              rutaImagen: mascota.rutaImagen,
-              esFavorito: favoritos.contains(mascota.id),
-              onFavorito: () => cambiarFavorito(mascota.id),
-              onTap: () async {
-                // El detalle regresa true si el admin editó o borró la mascota.
-                final cambio = await Navigator.push<bool>(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => PetsDetailsScreen(
-                      mascota: mascota,
-                      esFavorito: favoritos.contains(mascota.id),
-                      onFavorito: () => cambiarFavorito(mascota.id),
+      child: LayoutBuilder(
+        builder: (context, constraints) => GridView.builder(
+          padding: const EdgeInsets.all(16),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columnasPara(constraints.maxWidth),
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+            childAspectRatio: 158 / 179,
+          ),
+          itemCount: mascotasFiltradas.length,
+          itemBuilder: (context, index) {
+            final mascota = mascotasFiltradas[index];
+            return Hero(
+              tag: 'mascota-${mascota.id}',
+              child: PetCard(
+                nombre: mascota.nombre,
+                especie: mascota.especie,
+                edad: mascota.edad,
+                tamano: mascota.tamano,
+                sexo: mascota.sexo,
+                rutaImagen: mascota.rutaImagen,
+                esFavorito: favoritos.contains(mascota.id),
+                onFavorito: () => cambiarFavorito(mascota.id),
+                textoAdopcion: _verCasosExito ? textoAdopcion(mascota) : null,
+                onTap: () async {
+                  // El detalle regresa true si el admin editó o borró la mascota.
+                  final cambio = await Navigator.push<bool>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => PetsDetailsScreen(
+                        mascota: mascota,
+                        esFavorito: favoritos.contains(mascota.id),
+                        onFavorito: () => cambiarFavorito(mascota.id),
+                      ),
                     ),
-                  ),
-                );
-                if (cambio == true) _cargarMascotas();
-              },
-            ),
-          );
-        },
+                  );
+                  if (cambio == true) _cargarMascotas();
+                },
+              ),
+            );
+          },
+        ),
       ),
     );
   }
